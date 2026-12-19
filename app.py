@@ -37,7 +37,8 @@ def _parse_inputs(start, start_time, hours, budget, transport, text, dislikes):
     cond, source = nlp.parse_request(text or "")
     merged_dislikes = sorted(set(cond["dislikes"]) | set(dislikes or []))
     likes = [c for c in cond["likes"] if c not in merged_dislikes]
-    req = Request(
+    conflicts = [c for c in cond["likes"] if c in merged_dislikes]
+    req = Request(conflicts=conflicts, 
         start_area=start, hours=float(hours.split()[0]), budget=int(budget.replace("NT$", "")),
         transport=transport, start_time=start_time, likes=likes, dislikes=merged_dislikes,
         avoid_crowds=cond["avoid_crowds"], prefer_indoor=cond["prefer_indoor"],
