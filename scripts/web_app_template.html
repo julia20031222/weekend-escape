@@ -75,6 +75,7 @@ th { background:var(--green-2); color:var(--green); }
 .we-link { display:inline-block; margin-top:6px; font-size:13px; color:var(--green); text-decoration:none; font-weight:600; }
 .we-art { width:120px; flex-shrink:0; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:34px; }
 .we-strip { background:var(--green-2); border-radius:10px; padding:9px 14px; margin-top:8px; font-size:14px; }
+.we-warn { background:#fdf0d8; color:#7a5214; }
 .we-strip-cost { background:#f4efe4; } .we-strip-tip { background:#fbf6e9; } .we-over { background:#f9e1dc; }
 .we-empty { text-align:center; padding:70px 20px; color:#4d5d58; }
 .we-empty-icon { font-size:48px; margin-bottom:8px; }
@@ -249,7 +250,8 @@ function cleanCond(p) {
 let lastModel = "";
 async function groqJson(prompt) {
   const key = store.get("groqKey", "");
-  const preferred = store.get("groqModel", GROQ_MODELS[0]);
+  let preferred = store.get("groqModel", GROQ_MODELS[0]);
+  if (!GROQ_MODELS.includes(preferred)) preferred = GROQ_MODELS[0];  // 舊設定（例如已下架的模型）
   const models = [...new Set([preferred, ...GROQ_MODELS])];
   const errors = [];
   for (const model of models) {
@@ -298,7 +300,7 @@ async function parseRequest(text) {
   }
   return [cleanCond(parseRules(text)), "規則式備援（未設定 Groq 金鑰）"];
 }
-function notesRules(cond, stops) {
+function notesRules(cond, stops, transport) {
   const likes = new Set(cond.likes || []);
   const reasons = {};
   for (const s of stops) {
@@ -309,22 +311,22 @@ function notesRules(cond, stops) {
     if (!parts.length) parts.push("順路且在預算內");
     reasons[s.id] = parts.join("，") + "。" + s.highlight;
   }
-  let tip = "熱門時段停車不易，建議提早出發。";
+  let tip = transport === "開車" ? "熱門時段停車不易，建議提早出發。" : "假日人潮較多，建議提早出發。";
   const last = stops[stops.length - 1];
   if (last && last.best_time === "傍晚" && (last.arrive || "00:00") >= "16:00") tip = "最後一站安排在傍晚，記得留意日落時間。";
   else if (stops.some((s) => s.indoor)) tip = "行程中有室內地點，天氣不好也能照常出發。";
   return {
-    title: (cond.mood || "週末小逃跑").slice(0, 12),
+    title: ((cond.likes && cond.likes.length ? "想" + cond.likes.slice(0, 2).join("、") : cond.mood) || "週末小逃跑").slice(0, 12),
     summary: `第一站從${stops[0] ? stops[0].name : ""}開始，把你想要的活動排成順路、不超預算的半日行程。`,
     reasons, tip,
   };
 }
-async function writeNotes(cond, stops) {
-  const fb = notesRules(cond, stops);
+async function writeNotes(cond, stops, transport) {
+  const fb = notesRules(cond, stops, transport);
   if (store.get("groqKey", "") && stops.length) {
-    const lines = stops.map((s) => `- id=${s.id}｜${s.name}（${s.district}）｜類型：${s.categories.join("、")}｜人潮指數 ${s.popularity}/5｜預估花費 NT$${s.cost}｜特色：${s.highlight}｜停車：${s.parking}`).join("\n");
+    const lines = stops.map((s) => `- id=${s.id}｜${s.name}（${s.district}）｜類型：${s.categories.join("、")}｜人潮指數 ${s.popularity}/5｜預估花費 NT$${s.cost}｜特色：${s.highlight}${transport === "開車" ? "｜停車：" + s.parking : ""}`).join("\n");
     try {
-      const raw = await groqJson(fillTemplate(NOTES_PROMPT, { conditions: JSON.stringify(cond), stops: lines }));
+      const raw = await groqJson(fillTemplate(NOTES_PROMPT, { conditions: JSON.stringify(cond), stops: lines, transport }));
       const rs = raw.reasons || {};
       const reasons = {};
       for (const s of stops) reasons[s.id] = String(rs[s.id] || fb.reasons[s.id]);
@@ -473,13 +475,27 @@ function planHtml(plan, notes, req) {
   });
   h += `<div class="we-leg">${icon} 回程約 ${plan.return_min} 分鐘，預計 ${plan.end_time} 回到出發地</div>`;
   const bits = req.likes.filter((c) => plan.stops.some((s) => s.categories.includes(c)));
-  if (req.avoid_crowds) bits.push("避開人潮");
+  const crowded = plan.stops.filter((s) => s.popularity >= 4);
+  if (req.avoid_crowds && !crowded.length) bits.push("避開人潮");
   if (req.prefer_indoor) bits.push("室內優先");
+  const warns = planWarnings(plan, req, crowded);
   const costBits = Object.entries(plan.cost_breakdown).map(([k, v]) => `${k} ${v}`).join(" ＋ ");
+  for (const w of warns) h += `<div class="we-strip we-warn">⚠️ ${esc(w)}</div>`;
   h += `<div class="we-strip">🍃 符合偏好：${esc(bits.join("、") || "依距離與時間安排")}</div>
     <div class="we-strip we-strip-cost${plan.total_cost > req.budget ? " we-over" : ""}">💰 預估每人花費 NT$${plan.total_cost}（${esc(costBits)}）／預算 NT$${req.budget}</div>
     <div class="we-strip we-strip-tip">💡 ${esc(notes.tip || "")}</div>`;
   return h;
+}
+function planWarnings(plan, req, crowded) {
+  const w = [];
+  if (req.conflicts && req.conflicts.length)
+    w.push(`「${req.conflicts.join("、")}」同時出現在需求描述和不想去的類型，已依「不想去」排除。`);
+  if (req.avoid_crowds && crowded.length)
+    w.push(`符合條件的地點不多，${crowded.map((s) => s.name).join("、")}的人潮較多，沒辦法完全避開人潮。`);
+  const cut = plan.filtered_out["不想去的類型"] || 0;
+  if (cut >= 20)
+    w.push(`「不想去的類型」排除了 ${cut} 個地點，只剩 ${plan.candidates} 個候選。少勾幾個類型，可以得到更好的行程。`);
+  return w;
 }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200); }
 function refreshBadge() {
@@ -515,7 +531,7 @@ async function planAndRender() {
   for (const pid of st.recent || []) placeW[pid] = (placeW[pid] || 0) - 4;
   const plan = buildItinerary(st.req, { seed: st.seed, exclude: new Set(st.skipped), catW, placeW });
   if (store.get("groqKey", "") && plan.stops.length) $("plan").innerHTML = `<div class="loading">🤖 AI 正在撰寫推薦原因…</div>`;
-  const [notes, notesSrc] = await writeNotes(st.cond, plan.stops);
+  const [notes, notesSrc] = await writeNotes(st.cond, plan.stops, st.req.transport);
   st.stops = plan.stops;
   st.recent = [...new Set([...(st.recent || []), ...plan.stops.map((s) => s.id)])].slice(-9);
   $("plan").innerHTML = planHtml(plan, notes, st.req);
@@ -542,8 +558,9 @@ async function generate() {
     const [cond, src] = await parseRequest(f.text);
     const dislikes = [...new Set([...cond.dislikes, ...f.dislikes])].sort();
     const likes = cond.likes.filter((c) => !dislikes.includes(c));
+    const conflicts = cond.likes.filter((c) => dislikes.includes(c));
     st = { seed: 0, skipped: [], recent: [], parseSrc: src, cond: { ...cond, likes, dislikes },
-           req: { ...f, likes, dislikes, avoid_crowds: cond.avoid_crowds, prefer_indoor: cond.prefer_indoor } };
+           req: { ...f, likes, dislikes, conflicts, avoid_crowds: cond.avoid_crowds, prefer_indoor: cond.prefer_indoor } };
     await planAndRender();
     showTab("plan");
     if (window.innerWidth < 860) $("resultPanel").scrollIntoView({ behavior: "smooth", block: "start" });

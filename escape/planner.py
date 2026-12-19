@@ -21,6 +21,7 @@ class Request:
     dislikes: list[str] = field(default_factory=list)
     avoid_crowds: bool = False
     prefer_indoor: bool = False
+    conflicts: list[str] = field(default_factory=list)
 
 
 @dataclass

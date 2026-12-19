@@ -37,6 +37,21 @@ def empty_html() -> str:
 </div>"""
 
 
+def plan_warnings(plan, req, crowded) -> list[str]:
+    """結果不完全符合條件時，誠實提醒使用者。"""
+    warns = []
+    conflicts = getattr(req, "conflicts", [])
+    if conflicts:
+        warns.append(f"「{'、'.join(conflicts)}」同時出現在需求描述和不想去的類型，已依「不想去」排除。")
+    if req.avoid_crowds and crowded:
+        names = "、".join(s["name"] for s in crowded)
+        warns.append(f"符合條件的地點不多，{names}的人潮較多，沒辦法完全避開人潮。")
+    cut = plan.filtered_out.get("不想去的類型", 0)
+    if cut >= 20:
+        warns.append(f"「不想去的類型」排除了 {cut} 個地點，只剩 {plan.candidates} 個候選。少勾幾個類型，可以得到更好的行程。")
+    return warns
+
+
 def plan_html(plan, notes: dict, req, transport: str) -> str:
     if not plan.stops:
         return f'<div class="we-empty"><div class="we-empty-icon">🤔</div><div>{_e(plan.message)}</div></div>'
@@ -82,13 +97,16 @@ def plan_html(plan, notes: dict, req, transport: str) -> str:
 
     hit = [c for c in req.likes if any(c in s["categories"] for s in plan.stops)]
     pref_bits = hit[:]
-    if req.avoid_crowds:
+    crowded = [s for s in plan.stops if s["popularity"] >= 4]
+    if req.avoid_crowds and not crowded:
         pref_bits.append("避開人潮")
     if req.prefer_indoor:
         pref_bits.append("室內優先")
     pref = "、".join(pref_bits) or "依距離與時間安排"
     cost_bits = " ＋ ".join(f"{k} {v}" for k, v in plan.cost_breakdown.items())
     over = plan.total_cost > req.budget
+    for w in plan_warnings(plan, req, crowded):
+        parts.append(f'<div class="we-strip we-warn">⚠️ {_e(w)}</div>')
     parts.append(f"""
 <div class="we-strip">🍃 符合偏好：{_e(pref)}</div>
 <div class="we-strip we-strip-cost{' we-over' if over else ''}">💰 預估每人花費 NT${plan.total_cost}（{_e(cost_bits)}）／預算 NT${req.budget}</div>
@@ -127,6 +145,7 @@ CSS = """
 .we-link { display:inline-block; margin-top:6px; font-size:13px; color:var(--we-green) !important; text-decoration:none; font-weight:600; }
 .we-art { width:120px; flex-shrink:0; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:34px; }
 .we-strip { background:var(--we-green-2); border-radius:10px; padding:9px 14px; margin-top:8px; font-size:14px; color:var(--we-ink); }
+.we-warn { background:#fdf0d8; color:#7a5214; }
 .we-strip-cost { background:#f4efe4; }
 .we-strip-tip { background:#fbf6e9; }
 .we-over { background:#f9e1dc; }

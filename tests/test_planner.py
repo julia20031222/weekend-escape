@@ -133,3 +133,21 @@ def test_provider_selection(monkeypatch):
     assert nlp.provider() == "Gemini"
     monkeypatch.setenv("GROQ_API_KEY", "y")
     assert nlp.provider() == "Groq"  # 兩個都有時優先用 Groq
+
+
+# ---- 結果不完全符合條件時要提醒，不能宣稱「避開人潮」 ----
+from escape.render import plan_html, plan_warnings  # noqa: E402
+
+
+def test_crowd_claim_is_honest():
+    req = Request(start_area="士林／北投", hours=4, budget=800, transport="大眾運輸", likes=["散步", "甜點"],
+                  dislikes=["夜景", "山景", "步道", "歷史", "自然"], avoid_crowds=True, conflicts=["甜點"])
+    plan = build_itinerary(req, PLACES)
+    crowded = [s for s in plan.stops if s["popularity"] >= 4]
+    warns = plan_warnings(plan, req, crowded)
+    html = plan_html(plan, {"reasons": {}, "title": "", "summary": "", "tip": ""}, req, req.transport)
+    assert any("不想去的類型」排除了" in w for w in warns)
+    assert any("甜點" in w and "已依「不想去」排除" in w for w in warns)
+    if crowded:
+        assert "避開人潮" not in html.split("符合偏好")[1].split("</div>")[0]
+        assert any("人潮較多" in w for w in warns)

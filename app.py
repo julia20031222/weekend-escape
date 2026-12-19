@@ -53,7 +53,7 @@ def _plan_and_render(req: Request, cond: dict, parse_source: str, st: dict):
         place_w[pid] = place_w.get(pid, 0) - 4
     plan = build_itinerary(req, PLACES, seed=st.get("seed", 0), exclude_ids=set(st.get("skipped", [])),
                            cat_w=cat_w, place_w=place_w)
-    notes, notes_source = nlp.write_itinerary_notes(cond, plan.stops)
+    notes, notes_source = nlp.write_itinerary_notes(cond, plan.stops, req.transport)
     st.update(req=req.__dict__, cond=cond, stops=plan.stops,
               recent=list(dict.fromkeys(st.get("recent", []) + [s["id"] for s in plan.stops]))[-9:])
 

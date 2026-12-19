@@ -3,7 +3,7 @@
 2. write_itinerary_notes：依「資料庫中真的有的資訊」寫推薦原因
 
 使用哪個模型：
-- 有設定 GROQ_API_KEY → 使用 Groq（預設 llama-3.3-70b-versatile）
+- 有設定 GROQ_API_KEY → 使用 Groq（預設 openai/gpt-oss-120b）
 - 否則有 GEMINI_API_KEY → 使用 Gemini
 - 都沒有、或 API 呼叫失敗 → 自動改用規則式備援，確保 Demo 不會中斷
 """
@@ -15,7 +15,8 @@ import re
 
 from .data import ALL_CATEGORIES
 
-GROQ_MODELS = [os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile"), "openai/gpt-oss-120b"]
+# llama-3.3-70b-versatile 已於 2026-08-16 下架，Groq 建議改用 openai/gpt-oss-120b 或 qwen/qwen3.6-27b
+GROQ_MODELS = [os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"), "qwen/qwen3.6-27b"]
 GEMINI_MODELS = [os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"), "gemini-3.5-flash", "gemini-2.5-flash"]
 
 _clients: dict = {}
@@ -189,7 +190,8 @@ def parse_request(text: str) -> tuple[dict, str]:
 # ---------------------------------------------------------------------------
 NOTES_PROMPT = """你是「週末小逃跑」的行程小編。系統已經從資料庫選好地點和順序，請你只根據下方提供的資料寫說明，
 不要編造資料中沒有的店名、價格或營業時間。
-人潮指數 4 以上的地點，不可以形容為人少、安靜或避開人潮。語氣親切、精簡，使用繁體中文。
+人潮指數 4 以上的地點，不可以形容為人少、安靜或避開人潮。
+使用者的交通方式是「{transport}」；不是開車時，不要提到停車。語氣親切、精簡，使用繁體中文。
 
 使用者條件：{conditions}
 行程（依順序）：
@@ -205,7 +207,7 @@ NOTES_PROMPT = """你是「週末小逃跑」的行程小編。系統已經從�
 """
 
 
-def write_notes_rules(conditions: dict, stops: list[dict]) -> dict:
+def write_notes_rules(conditions: dict, stops: list[dict], transport: str = "開車") -> dict:
     reasons = {}
     likes = set(conditions.get("likes", []))
     for s in stops:
@@ -219,7 +221,7 @@ def write_notes_rules(conditions: dict, stops: list[dict]) -> dict:
             parts.append("順路且在預算內")
         reasons[s["id"]] = "，".join(parts) + "。" + s["highlight"]
     first = stops[0]["name"] if stops else ""
-    tip = "熱門時段停車不易，建議提早出發。"
+    tip = "熱門時段停車不易，建議提早出發。" if transport == "開車" else "假日人潮較多，建議提早出發。"
     if stops and stops[-1]["best_time"] == "傍晚" and stops[-1].get("arrive", "00:00") >= "16:00":
         tip = "最後一站安排在傍晚，記得留意日落時間。"
     elif any(s["indoor"] for s in stops):
@@ -233,18 +235,19 @@ def write_notes_rules(conditions: dict, stops: list[dict]) -> dict:
     }
 
 
-def write_itinerary_notes(conditions: dict, stops: list[dict]) -> tuple[dict, str]:
+def write_itinerary_notes(conditions: dict, stops: list[dict], transport: str = "開車") -> tuple[dict, str]:
     if llm_available() and stops:
         stop_lines = "\n".join(
             f"- id={s['id']}｜{s['name']}（{s['district']}）｜類型：{'、'.join(s['categories'])}"
-            f"｜人潮指數 {s['popularity']}/5｜預估花費 NT${s['cost']}｜特色：{s['highlight']}｜停車：{s['parking']}"
+            f"｜人潮指數 {s['popularity']}/5｜預估花費 NT${s['cost']}｜特色：{s['highlight']}"
+            + (f"｜停車：{s['parking']}" if transport == "開車" else "")
             for s in stops
         )
         try:
             raw = _call_llm_json(
-                NOTES_PROMPT.format(conditions=json.dumps(conditions, ensure_ascii=False), stops=stop_lines)
+                NOTES_PROMPT.format(conditions=json.dumps(conditions, ensure_ascii=False), stops=stop_lines, transport=transport)
             )
-            fallback = write_notes_rules(conditions, stops)
+            fallback = write_notes_rules(conditions, stops, transport)
             reasons = raw.get("reasons") or {}
             merged = {s["id"]: str(reasons.get(s["id"]) or fallback["reasons"][s["id"]]) for s in stops}
             return {
@@ -254,5 +257,5 @@ def write_itinerary_notes(conditions: dict, stops: list[dict]) -> tuple[dict, st
                 "tip": str(raw.get("tip") or fallback["tip"]),
             }, _label()
         except Exception as e:  # noqa: BLE001
-            return write_notes_rules(conditions, stops), f"規則式備援（LLM 呼叫失敗：{str(e)[:60]}）"
-    return write_notes_rules(conditions, stops), "規則式備援"
+            return write_notes_rules(conditions, stops, transport), f"規則式備援（LLM 呼叫失敗：{str(e)[:60]}）"
+    return write_notes_rules(conditions, stops, transport), "規則式備援"
