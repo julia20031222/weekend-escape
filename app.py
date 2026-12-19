@@ -183,7 +183,9 @@ with gr.Blocks(title="週末小逃跑 - AI 自駕行程規劃器") as demo:
 
     outs = [out_html, analysis, info_md, map_btn, skip_dd, st]
     inputs = [start, start_time, hours, budget, transport, text, dislikes, st]
-    go.click(generate, inputs, outs)
+    # 手機上按下「生成行程」後，自動捲到結果
+    scroll_js = "() => { if (window.innerWidth < 900) document.querySelector('.we-head, .we-empty')?.scrollIntoView({behavior: 'smooth', block: 'start'}); }"
+    go.click(generate, inputs, outs).then(None, None, None, js=scroll_js)
     reroll_btn.click(reroll, [st], outs)
     like_btn.click(like, [st], [hist, w_md])
     skip_btn.click(skip, [skip_dd, st], outs + [hist, w_md])
@@ -192,5 +194,22 @@ with gr.Blocks(title="週末小逃跑 - AI 自駕行程規劃器") as demo:
 THEME = gr.themes.Soft(primary_hue="emerald", neutral_hue="stone",
                        font=[gr.themes.GoogleFont("Noto Sans TC"), "sans-serif"])
 
+# 電腦或瀏覽器開深色模式時，Gradio 會自動切換深色配色，和本介面的米白底色衝突，所以固定使用淺色模式
+FORCE_LIGHT_JS = """
+() => {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("__theme") !== "light") {
+    url.searchParams.set("__theme", "light");
+    window.location.replace(url.href);
+  }
+}
+"""
+
+
+def launch(**kwargs):
+    """啟動介面（本機、Colab、Hugging Face 都用這個）。"""
+    return demo.launch(css=CSS, theme=THEME, js=FORCE_LIGHT_JS, **kwargs)
+
+
 if __name__ == "__main__":
-    demo.launch(css=CSS, theme=THEME)
+    launch()

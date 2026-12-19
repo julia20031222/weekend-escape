@@ -61,7 +61,7 @@ def travel(a: tuple[float, float], b: tuple[float, float], transport: str) -> tu
     else:  # 開車：市區慢、郊區快，另加找停車位時間
         speed, overhead = 24 if km < 10 else 40, 8
     minutes = overhead + km / speed * 60
-    return int(round(minutes / 5.0) * 5) or 5, km
+    return int(math.floor(minutes / 5.0 + 0.5) * 5) or 5, km
 
 
 def trip_cost(km: float, transport: str) -> int:

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import itertools
-import random
+import math
 from dataclasses import dataclass, field
 
 import pandas as pd
@@ -71,7 +71,15 @@ def filter_places(df: pd.DataFrame, req: Request, exclude_ids: set[str]) -> tupl
     return pd.DataFrame(keep), reasons
 
 
-def score_place(row, req: Request, cat_w: dict, place_w: dict, rng: random.Random) -> float:
+def jitter(seed: int, pid: str) -> float:
+    """0～1.2 之間的固定「隨機」值（FNV-1a 雜湊），讓「換一組」有變化，且網頁版能算出一樣的結果。"""
+    h = 2166136261
+    for ch in f"{seed}-{pid}".encode():
+        h = ((h ^ ch) * 16777619) & 0xFFFFFFFF
+    return (h % 1000) / 1000 * 1.2
+
+
+def score_place(row, req: Request, cat_w: dict, place_w: dict, seed: int = 0) -> float:
     cats = set(row["categories"])
     s = 0.0
     if req.avoid_crowds:
@@ -80,7 +88,7 @@ def score_place(row, req: Request, cat_w: dict, place_w: dict, rng: random.Rando
         s += 2.0 if row["indoor"] else -1.0
     s += sum(cat_w.get(c, 0) for c in cats)
     s += place_w.get(row["id"], 0)
-    s += rng.uniform(0, 1.2)  # 讓「換一組」有變化
+    s += jitter(seed, row["id"])  # 讓「換一組」有變化
     return s
 
 
@@ -91,7 +99,6 @@ def build_itinerary(req: Request, df: pd.DataFrame | None = None, *, seed: int =
     exclude_ids = exclude_ids or set()
     cat_w = cat_w or {}
     place_w = place_w or {}
-    rng = random.Random(seed)
     origin = START_AREAS[req.start_area]
     total_min = int(req.hours * 60)
     start = _to_min(req.start_time)
@@ -102,7 +109,7 @@ def build_itinerary(req: Request, df: pd.DataFrame | None = None, *, seed: int =
                     "找不到符合條件的地點，試著放寬預算、時間或不想去的類型。")
 
     rows = [r.to_dict() for _, r in cand.iterrows()]
-    base = {r["id"]: score_place(r, req, cat_w, place_w, rng) for r in rows}
+    base = {r["id"]: score_place(r, req, cat_w, place_w, seed) for r in rows}
 
     def evaluate(order: list[dict]):
         """依指定順序計算時間、花費與整體分數；不可行時回傳 None。"""

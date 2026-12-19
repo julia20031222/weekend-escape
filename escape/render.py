@@ -133,5 +133,18 @@ CSS = """
 .we-empty { text-align:center; padding:70px 20px; color:#4d5d58; font-size:16px; }
 .we-empty-icon { font-size:48px; margin-bottom:8px; }
 .we-muted { color:#8b948f; font-size:13px; margin-top:4px; }
-@media (max-width: 700px) { .we-art { display:none; } .we-leg { margin-left:20px; } }
+button[role="tab"] { color:#5c6b66 !important; font-weight:600 !important; background:transparent !important; }
+button[role="tab"]:hover { color:var(--we-green) !important; background:var(--we-green-2) !important; }
+button[role="tab"][aria-selected="true"] { color:var(--we-green) !important; }
+@media (max-width: 700px) {
+  .we-art { display:none; }
+  .we-leg { margin-left:20px; }
+  #we-header { flex-wrap:wrap; gap:10px; }
+  #we-header .logo { font-size:34px; }
+  #we-header h1 { font-size:28px; white-space:nowrap; }
+  #we-header p { font-size:14px; }
+  #we-header .badge { margin-left:0; font-size:12px; padding:4px 12px; }
+  .we-card { flex-direction:column; gap:6px; padding:12px 14px; }
+  .we-time { align-self:flex-start; font-size:16px; padding:4px 12px; min-width:0; }
+}
 """

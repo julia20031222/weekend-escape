@@ -24,8 +24,7 @@
   <h1>週末小逃跑</h1>
   <p class="lead">週末臨時想出門？說出你有幾小時、多少預算、今天想做什麼，系統會從台北・新北的地點資料庫挑出順路、不超預算、符合心情的半日行程，並由 AI 說明推薦原因。</p>
   <div class="btns">
-    <a class="btn primary" data-link="demo" target="_blank" rel="noopener">🚀 線上試用</a>
-    <a class="btn" data-link="colab" target="_blank" rel="noopener">📓 Colab 實作</a>
+    <a class="btn primary" data-link="webapp" target="_blank" rel="noopener">🚀 開啟 App（網頁版）</a>
     <a class="btn" data-link="github" target="_blank" rel="noopener">💻 GitHub 原始碼</a>
   </div>
 </div></header>
@@ -41,8 +40,7 @@
   <p class="small muted">影片連結：<a id="video-link" href="#">尚未設定</a></p>
 
   <div class="card linkbox" style="margin-top:18px">
-    <a data-link="demo" target="_blank" rel="noopener"><span class="lbl">🚀 線上 Demo</span><span class="url"></span></a>
-    <a data-link="colab" target="_blank" rel="noopener"><span class="lbl">📓 Colab 筆記本</span><span class="url"></span></a>
+    <a data-link="webapp" target="_blank" rel="noopener"><span class="lbl">🚀 實作成果（網頁版 App）</span><span class="url"></span></a>
     <a data-link="github" target="_blank" rel="noopener"><span class="lbl">💻 GitHub 原始碼</span><span class="url"></span></a>
   </div>
 </section>
@@ -53,7 +51,7 @@
   <div class="grid g2">
     <div class="card">
       <h3 style="margin-top:0">🤖 Groq × Llama 3.3 70B（大型語言模型）</h3>
-      <p>透過 Groq 官方的 <code>groq</code> Python SDK 呼叫 Meta 開源的 <code>llama-3.3-70b-versatile</code> 模型。Groq 使用專門的 LPU 晶片推論，回應速度很快、有免費額度，適合需要即時回應的互動介面。若此模型呼叫失敗，會自動改用 <code>openai/gpt-oss-120b</code>。程式也保留了 Google Gemini 的支援，可以切換使用。實際使用的模型名稱會顯示在介面的「AI 解析過程」分頁。</p>
+      <p>使用 Groq 雲端平台提供的 Meta 開源模型 <code>llama-3.3-70b-versatile</code>。網頁版直接從瀏覽器呼叫 Groq 的 API（與 OpenAI 相容的 Chat Completions 介面），使用者在頁面上輸入自己的 API 金鑰即可啟用。Groq 使用專門的 LPU 晶片推論，回應速度快、有免費額度，適合需要即時回應的互動介面。若此模型呼叫失敗，會自動改用 <code>openai/gpt-oss-120b</code>。實際使用的模型名稱會顯示在 App 的「AI 解析過程」分頁。</p>
       <p>在這個專案中，大型語言模型負責兩件事：</p>
       <ul class="clean">
         <li><b>理解需求：</b>把「星期六下午想散步吃甜點、避開人潮」這類自然語言，轉成系統能用的 JSON 條件。</li>
@@ -62,24 +60,25 @@
     </div>
     <div class="card">
       <h3 style="margin-top:0">🧩 AI 與程式的分工</h3>
-      <p>我們刻意<b>不讓 AI 直接決定去哪裡</b>。地點選擇、時間、預算計算都由 Python 程式依資料庫處理，因為：</p>
+      <p>我們刻意<b>不讓 AI 直接決定去哪裡</b>。地點選擇、時間、預算計算都由程式依資料庫處理，因為：</p>
       <ul class="clean">
         <li>大型語言模型可能編造不存在的店家或錯誤的營業資訊。</li>
         <li>時間、金額的加總需要精確計算，程式比模型可靠。</li>
         <li>結果可以重現、可以寫自動化測試驗證。</li>
       </ul>
-      <p class="small muted">另外設計了「規則式備援」：沒有 API 金鑰、額度用完或網路失敗時，系統會改用關鍵字規則解析需求，Demo 不會中斷。</p>
+      <p class="small muted">另外設計了「規則式備援」：沒有 API 金鑰、額度用完或網路失敗時，系統會改用關鍵字規則解析需求，App 不會中斷。</p>
     </div>
   </div>
   <h3>其他使用的技術</h3>
   <div class="table-wrap"><table>
     <tr><th>技術</th><th>用途</th></tr>
-    <tr><td>Gradio</td><td>使用者操作介面（輸入條件、查看行程、喜歡／跳過）</td></tr>
-    <tr><td>Python + Pandas</td><td>讀取地點資料、篩選、評分、排出最佳順序</td></tr>
-    <tr><td>CSV 地點資料</td><td>38 個台北、新北地點：類型、花費、停留時間、人潮指數、停車資訊</td></tr>
-    <tr><td>SQLite</td><td>記錄使用者按「喜歡」「跳過」，換算成下次推薦的加權</td></tr>
+    <tr><td>HTML + CSS + JavaScript</td><td>最終成果：單一檔案的網頁版 App，包含操作介面、地點篩選與行程演算法，雙擊就能使用，也放在 GitHub Pages 上</td></tr>
+    <tr><td>Groq API（Llama 3.3 70B）</td><td>理解自然語言需求、撰寫推薦原因</td></tr>
+    <tr><td>CSV 地點資料</td><td>38 個台北、新北地點：類型、花費、停留時間、人潮指數、停車資訊；由 Python 自動轉成網頁版使用的資料</td></tr>
+    <tr><td>瀏覽器 localStorage</td><td>記錄使用者按「喜歡」「跳過」，換算成下次推薦的加權（取代原計畫的 SQLite）</td></tr>
     <tr><td>Google Maps 連結</td><td>每個地點的位置連結，以及整趟行程的導航路線</td></tr>
-    <tr><td>GitHub Pages、Hugging Face Spaces、Colab</td><td>專題網站、線上 Demo、雲端實作</td></tr>
+    <tr><td>Python + Pandas + Gradio + SQLite</td><td>第一版原型（企劃中的技術）：先用 Python 驗證演算法、寫自動化測試，再移植成網頁版</td></tr>
+    <tr><td>GitHub Pages</td><td>專題介紹網站與網頁版 App 的公開網址</td></tr>
   </table></div>
 </section>
 
@@ -114,11 +113,11 @@
     <div class="arrow">→</div>
     <div class="step"><span class="who ai">Llama 3.3</span><b>理解需求</b><span class="small">把文字轉成喜好類型、是否避開人潮、是否偏好室內</span></div>
     <div class="arrow">→</div>
-    <div class="step"><span class="who sys">Python</span><b>篩選＋排程</b><span class="small">刪去不符條件的地點，窮舉組合與順序，找出最佳行程</span></div>
+    <div class="step"><span class="who sys">程式</span><b>篩選＋排程</b><span class="small">刪去不符條件的地點，窮舉組合與順序，找出最佳行程</span></div>
     <div class="arrow">→</div>
     <div class="step"><span class="who ai">Llama 3.3</span><b>撰寫說明</b><span class="small">只根據資料庫內容寫推薦原因與小提醒</span></div>
     <div class="arrow">→</div>
-    <div class="step"><span class="who user">使用者</span><b>回饋</b><span class="small">喜歡／跳過存入 SQLite，影響下一次推薦</span></div>
+    <div class="step"><span class="who user">使用者</span><b>回饋</b><span class="small">喜歡／跳過存在瀏覽器，影響下一次推薦</span></div>
   </div>
 
   <h3>2. 地點資料庫設計</h3>
@@ -127,7 +126,7 @@
   <p class="small muted">人潮指數 1～5 由小組依經驗評估；花費、停車費為每人預估值，實際以現場為準。完整資料見 GitHub 的 <code>data/places.csv</code>。</p>
 
   <h3>3. 引導 AI 的提示詞（Prompt）設計</h3>
-  <p>第一個提示詞負責需求解析。重點是<b>限制只能從固定的類型清單中選擇</b>，並給出對應範例（例如「蛋糕、冰」→ 甜點），再搭配 <code>response_format={"type": "json_object"}</code>（JSON 模式）要求模型只輸出 JSON：</p>
+  <p>第一個提示詞負責需求解析。重點是<b>限制只能從固定的類型清單中選擇</b>，並給出對應範例（例如「蛋糕、冰」→ 甜點），再搭配 Groq 的 JSON 模式 <code>response_format: {type: "json_object"}</code>要求模型只輸出 JSON：</p>
   <pre>你是行程規劃系統的「需求解析器」。請把使用者的中文描述整理成 JSON，只輸出 JSON。「活動類型」必須完全使用清單中的繁體中文字詞。
 
 可用的活動類型（只能從這些選）：散步、甜點、下午茶、小吃、海邊、水岸、山景、步道、自然、夜景、老街、歷史、文青、拍照、室內、溫泉
@@ -167,7 +166,7 @@
   <div class="grid g2" style="margin-top:16px">
     <figure><img src="images/groq-playground.png" data-todo="在 Groq Console 的 Playground 選 llama-3.3-70b-versatile，貼上需求解析的提示詞並執行，截下包含輸入與 JSON 輸出的完整畫面" alt="Groq Playground 測試提示詞">
     <figcaption>在 Groq Playground 測試需求解析提示詞（模型操作介面截圖）</figcaption></figure>
-    <figure><img src="images/llm-app.png" data-todo="在 Colab 設定 GROQ_API_KEY 後開啟 App，截下右上角顯示「Groq 已連線」以及「AI 解析過程」分頁" alt="App 使用 Groq 的畫面">
+    <figure><img src="images/llm-app.png" data-todo="在網頁版 App 填入 Groq 金鑰並生成行程，截下右上角「Groq 金鑰已設定」以及「AI 解析過程」分頁（需求解析來源顯示 Groq）" alt="App 使用 Groq 的畫面">
     <figcaption>App 連上 Groq 後的解析結果</figcaption></figure>
   </div>
 
@@ -189,6 +188,10 @@
     <div class="it"><h4>AI 回應不穩定的處理</h4>
       <p><span class="tag p">問題</span>模型偶爾會回傳清單以外的類型、漏掉某一站的推薦原因，或因額度、網路問題呼叫失敗。</p>
       <p><span class="tag s">解法</span>(1) 要求 JSON 格式輸出；(2) 用白名單過濾不合法的類型；(3) 缺少的推薦原因用資料庫內容補上；(4) 呼叫失敗時自動改用規則式備援，並依序嘗試其他模型版本。這些情況都寫成自動化測試（用假的模型回應模擬）。</p></div>
+    <div class="it"><h4>讓 App 不用開 Colab 也能用：網頁版</h4>
+      <p><span class="tag p">問題</span>第一版依企劃用 Python + Gradio 製作（下圖），但 Gradio 介面要靠 Colab 或伺服器執行，Colab 關掉後網址就失效，不方便隨時使用，也不適合讓老師或朋友直接打開。</p>
+      <figure style="margin:10px 0"><img src="images/app-result.jpg" alt="第一版 Gradio 介面"><figcaption>第一版：Python + Gradio 介面（程式仍保留在 GitHub 的 <code>app.py</code>）</figcaption></figure>
+      <p><span class="tag s">解法</span>把行程演算法移植成 JavaScript，做成單一 HTML 檔：地點資料、提示詞都由 Python 版自動產生（<code>scripts/build_web_app.py</code>），兩版共用同一份資料。用 400 組隨機條件比對，399 組的行程與 Python 版完全相同（唯一的差異是兩條路線分數幾乎相同時，小數點最後一位的計算誤差）。喜歡／跳過的紀錄改存在瀏覽器裡，取代 SQLite。</p></div>
     <div class="it"><h4>規則式備援的極限 → 證明 AI 的價值</h4>
       <p><span class="tag p">發現</span>關鍵字規則看得懂「爬山」，但看不懂「爬個小山」；看得懂「吃東西」，卻漏掉「吃點東西」。</p>
       <p><span class="tag s">結論</span>自然語言的說法太多變，用規則列舉不完，這正是需要大型語言模型理解需求的原因；規則只作為保底機制。</p></div>
@@ -196,10 +199,10 @@
 
   <h3>5. 介面上看得到的 AI 與回饋機制</h3>
   <div class="grid g2">
-    <figure><img src="images/app-analysis.jpg" alt="AI 解析過程分頁">
+    <figure><img src="images/web-analysis.jpg" alt="AI 解析過程分頁">
     <figcaption>「AI 解析過程」分頁：表單條件、AI 從文字解析出的條件、各條件刷掉幾個地點、回饋造成的加權，全部公開。</figcaption></figure>
-    <figure><img src="images/app-feedback.jpg" alt="偏好紀錄分頁">
-    <figcaption>「偏好紀錄」分頁：喜歡／跳過存在 SQLite，系統把它換算成各類型的加權。</figcaption></figure>
+    <figure><img src="images/web-history.jpg" alt="偏好紀錄分頁">
+    <figcaption>「偏好紀錄」分頁：喜歡／跳過存在瀏覽器裡，系統把它換算成各類型的加權。</figcaption></figure>
   </div>
 </section>
 
@@ -208,12 +211,12 @@
   <h2><span class="num">四</span>專案最終成果</h2>
   <div class="grid g3" style="margin-bottom:18px">
     <div class="card stat"><div class="n">38</div><div class="l">台北・新北地點</div></div>
-    <div class="card stat"><div class="n">85</div><div class="l">自動化測試全數通過</div></div>
+    <div class="card stat"><div class="n">399/400</div><div class="l">隨機情境網頁版與 Python 版結果相同</div></div>
     <div class="card stat"><div class="n">8 × 3</div><div class="l">出發區域 × 交通方式皆可規劃</div></div>
   </div>
 
   <h3>主畫面與行程結果</h3>
-  <figure><img src="images/app-result.jpg" alt="行程結果">
+  <figure><img src="images/web-result.jpg" alt="行程結果">
   <figcaption>示範情境：台北車站出發、4 小時、預算 800 元、開車、「想散步和吃甜點，避開熱門景點」。每一站顯示抵達時間、停留時間、人潮指數、推薦原因、停車資訊和地圖連結；下方列出預估花費（門票餐飲＋油資＋停車費）。</figcaption></figure>
 
   <h3>完成的功能</h3>
@@ -223,28 +226,31 @@
     <tr><td>AI 將文字需求整理成系統條件</td><td>✅ Llama 3.3（Groq）輸出 JSON，介面公開解析結果</td></tr>
     <tr><td>依條件篩選地點資料</td><td>✅ 依不想去的類型、預算、往返時間篩選，並顯示各條件刷掉幾個地點</td></tr>
     <tr><td>組成行程：推薦原因、停留時間、預估花費、地圖連結</td><td>✅ 另外計算車程、油資、停車費、回到出發地的時間，並提供整趟導航路線</td></tr>
-    <tr><td>喜歡／跳過，調整後續推薦</td><td>✅ 喜歡、換一組、跳過單一地點；紀錄存在 SQLite</td></tr>
+    <tr><td>喜歡／跳過，調整後續推薦</td><td>✅ 喜歡、換一組、跳過單一地點；網頁版紀錄存在瀏覽器（Python 版使用 SQLite）</td></tr>
+    <tr><td>（新增）不用安裝就能使用</td><td>✅ 單一 HTML 檔，可放在桌面雙擊開啟，也有公開網址；支援手機</td></tr>
   </table></div>
 
   <h3>不同輸入，產生不同行程</h3>
-  <p>以下由 <code>scripts/run_scenarios.py</code> 實際執行產生：</p>
-  <div class="table-wrap"><table><tr><th>#</th><th>條件</th><th>AI 解析出的喜好</th><th>行程</th><th>花費 / 預算</th><th>回到出發地</th></tr><tr><td>1</td><td>台北車站／中正 14:00 出發・4 小時・開車・「星期六下午想散步和吃甜點，避開熱門景點。」</td><td>散步、甜點（避開人潮）</td><td>14:10 赤峰街 → 15:35 大湖公園 → 16:45 美堤河濱公園</td><td>NT$477 / NT$800</td><td>17:55</td></tr><tr><td>2</td><td>內湖／松山 15:30 出發・5 小時・開車・「想看夕陽和夜景，順便吃點小吃，不要爬太多樓梯。」</td><td>小吃、夜景</td><td>16:00 永康街 → 17:20 大稻埕碼頭 → 18:50 美堤河濱公園</td><td>NT$674 / NT$1000</td><td>19:55</td></tr><tr><td>3</td><td>板橋／新莊 13:00 出發・3 小時・大眾運輸・「今天下雨，想找室內的地方逛逛，看看展覽。」</td><td>散步、文青、室內</td><td>13:30 剝皮寮歷史街區 → 14:45 板橋林家花園</td><td>NT$156 / NT$500</td><td>16:00</td></tr><tr><td>4</td><td>士林／北投 09:00 出發・6 小時・開車・「想去海邊吹風拍照，再找一間咖啡廳坐坐，人少一點。」</td><td>下午茶、海邊、拍照（避開人潮）</td><td>09:50 三芝淺水灣 → 11:40 碧山巖觀景台 → 12:35 大湖公園</td><td>NT$536 / NT$1500</td><td>13:45</td></tr><tr><td>5</td><td>新店／中永和 14:00 出發・2 小時・機車・「預算不多，只想去河邊走走放空。」</td><td>散步、水岸</td><td>14:10 碧潭風景區</td><td>NT$206 / NT$300</td><td>15:20</td></tr><tr><td>6</td><td>汐止 10:00 出發・5 小時・開車・「想爬個小山、接近大自然，中午吃點東西。」</td><td>山景、自然</td><td>10:35 天母古道 → 12:05 士林官邸公園 → 13:20 大湖公園</td><td>NT$201 / NT$1200</td><td>14:30</td></tr></table></div>
+  <p>以下由 <code>scripts/run_scenarios.py</code> 實際執行產生（網頁版使用相同演算法，結果一致）：</p>
+  <div class="table-wrap"><table><tr><th>#</th><th>條件</th><th>AI 解析出的喜好</th><th>行程</th><th>花費 / 預算</th><th>回到出發地</th></tr><tr><td>1</td><td>台北車站／中正 14:00 出發・4 小時・開車・「星期六下午想散步和吃甜點，避開熱門景點。」</td><td>散步、甜點（避開人潮）</td><td>14:10 赤峰街 → 15:35 大湖公園 → 16:45 美堤河濱公園</td><td>NT$477 / NT$800</td><td>17:55</td></tr><tr><td>2</td><td>內湖／松山 15:30 出發・5 小時・開車・「想看夕陽和夜景，順便吃點小吃，不要爬太多樓梯。」</td><td>小吃、夜景</td><td>15:55 深坑老街 → 17:25 碧潭風景區 → 18:55 大稻埕碼頭</td><td>NT$886 / NT$1000</td><td>20:20</td></tr><tr><td>3</td><td>板橋／新莊 13:00 出發・3 小時・大眾運輸・「今天下雨，想找室內的地方逛逛，看看展覽。」</td><td>散步、文青、室內</td><td>13:30 剝皮寮歷史街區 → 14:45 板橋林家花園</td><td>NT$156 / NT$500</td><td>16:00</td></tr><tr><td>4</td><td>士林／北投 09:00 出發・6 小時・開車・「想去海邊吹風拍照，再找一間咖啡廳坐坐，人少一點。」</td><td>下午茶、海邊、拍照（避開人潮）</td><td>09:50 三芝淺水灣 → 11:50 民生社區富錦街 → 13:30 大湖公園</td><td>NT$855 / NT$1500</td><td>14:40</td></tr><tr><td>5</td><td>新店／中永和 14:00 出發・2 小時・機車・「預算不多，只想去河邊走走放空。」</td><td>散步、水岸</td><td>14:10 碧潭風景區</td><td>NT$206 / NT$300</td><td>15:20</td></tr><tr><td>6</td><td>汐止 10:00 出發・5 小時・開車・「想爬個小山、接近大自然，中午吃點東西。」</td><td>山景、自然</td><td>10:25 新山夢湖 → 12:00 擎天崗 → 13:45 大湖公園</td><td>NT$191 / NT$1200</td><td>14:55</td></tr></table></div>
 
   <div class="grid g3" style="margin-top:18px">
-    <figure><img src="images/case-rainy.jpg" alt="雨天情境"><figcaption>☔ 雨天、搭大眾運輸：優先安排室內地點</figcaption></figure>
-    <figure><img src="images/case-sea.jpg" alt="海邊情境"><figcaption>🌊 6 小時、想看海：安排北海岸並排除老街</figcaption></figure>
-    <figure><img src="images/case-budget.jpg" alt="小預算情境"><figcaption>💸 2 小時、預算 300 元、騎機車</figcaption></figure>
+    <figure><img src="images/web-case-rainy.jpg" alt="雨天情境"><figcaption>☔ 雨天、搭大眾運輸：優先安排室內地點</figcaption></figure>
+    <figure><img src="images/web-case-sea.jpg" alt="海邊情境"><figcaption>🌊 6 小時、想看海：安排北海岸並排除老街</figcaption></figure>
+    <figure><img src="images/web-case-budget.jpg" alt="小預算情境"><figcaption>💸 2 小時、預算 300 元、騎機車</figcaption></figure>
   </div>
 
   <h3>回饋功能</h3>
   <div class="grid g2">
-    <figure><img src="images/app-reroll.jpg" alt="換一組"><figcaption>按「換一組」：剛推薦過的地點會降低分數，產生不同組合</figcaption></figure>
-    <figure><img src="images/app-skip.jpg" alt="跳過地點"><figcaption>跳過其中一站：系統立即重新安排，並記住不喜歡這個地點</figcaption></figure>
+    <figure><img src="images/web-reroll.jpg" alt="換一組"><figcaption>按「換一組」：剛推薦過的地點會降低分數，產生不同組合</figcaption></figure>
+    <figure><img src="images/web-skip.jpg" alt="跳過地點"><figcaption>跳過其中一站：系統立即重新安排，並記住不喜歡這個地點</figcaption></figure>
   </div>
 
-  <h3>雲端實作（Colab）</h3>
-  <figure><img src="images/colab-run.png" data-todo="在 Colab 執行全部儲存格，截下「AI 需求解析」和「多種情境測試」的輸出畫面" alt="Colab 執行畫面">
-  <figcaption>Colab 筆記本會從 GitHub 下載最新程式碼並執行，最後一格產生可分享的 Gradio 網址。</figcaption></figure>
+  <h3>手機也能使用</h3>
+  <div class="grid g2">
+    <figure><img src="images/web-mobile.jpg" alt="手機版畫面"><figcaption>手機版：輸入區與結果改為上下排列，按下「生成行程」後自動捲到結果；地圖連結會直接開啟 Google 地圖 App。</figcaption></figure>
+    <figure><img src="images/web-ai-settings.jpg" alt="AI 設定"><figcaption>AI 設定：使用者輸入自己的 Groq 金鑰，只存在自己的瀏覽器；不輸入也能用規則式備援。</figcaption></figure>
+  </div>
 </section>
 
 <!-- ================= 五、反思 ================= -->
@@ -262,6 +268,7 @@
         <li><b>小型自建資料庫：</b>地點數量有限，但每筆資料都有人潮、停車等其他平台沒有的欄位。</li>
         <li><b>直線距離估算車程：</b>不需要付費地圖 API，但準確度有限，因此另外附上 Google 地圖路線讓使用者確認。</li>
         <li><b>規則式備援：</b>多寫一套程式，但能保證展示時不會因為網路而失敗。</li>
+        <li><b>網頁版的 AI 金鑰：</b>純網頁沒有伺服器，金鑰不能寫進檔案（放上 GitHub 會外洩），所以改成由使用者自己輸入、只存在自己的瀏覽器；沒有金鑰的訪客使用規則式備援。</li>
       </ul>
     </div>
     <div class="card">
@@ -269,7 +276,8 @@
       <ul class="clean">
         <li>車程是用直線距離 × 1.4 估算，沒有考慮即時路況和假日塞車。</li>
         <li>沒有營業時間與季節資料（例如寶藏巖週一休館、老梅綠石槽只有春季最美）。</li>
-        <li>回饋紀錄是全部使用者共用的，而且 Hugging Face 免費空間重啟後資料會清空。</li>
+        <li>回饋紀錄只存在單一瀏覽器，換電腦或清除瀏覽資料就會消失。</li>
+        <li>網頁版要用 AI，每位使用者都需要自己的 Groq 金鑰；沒有金鑰時只能用規則式解析，理解能力較弱。</li>
         <li>人潮指數由小組主觀評估，沒有即時人流資料。</li>
       </ul>
     </div>
@@ -278,7 +286,7 @@
       <ul class="clean">
         <li>串接 Google Maps 路線 API，取得實際車程與即時路況。</li>
         <li>資料庫加入營業時間、季節、天氣適合度，並擴充到桃園、基隆。</li>
-        <li>加入使用者登入，讓每個人有自己的偏好紀錄。</li>
+        <li>加入一個小型後端伺服器保管金鑰，讓所有訪客都能直接使用 AI，並支援登入與跨裝置的偏好紀錄。</li>
         <li>讓 AI 在資料庫外推薦「附近的甜點店」時，以查證過的店家清單為限。</li>
       </ul>
     </div>

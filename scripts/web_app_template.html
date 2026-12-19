@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>週末小逃跑 - AI 個人化自駕行程規劃器</title>
+<style>
+:root { --green:#2f6f62; --green-2:#e3ece2; --cream:#f7f4ee; --paper:#fffdf9; --ink:#24332f; --muted:#5c6b66; --line:#e6e1d6; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--cream); color:var(--ink); font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif; line-height:1.6; }
+.wrap { max-width:1240px; margin:0 auto; padding:16px; }
+header { display:flex; align-items:center; gap:16px; padding:8px 4px 16px; flex-wrap:wrap; }
+header .logo { font-size:44px; line-height:1; }
+header h1 { margin:0; font-size:34px; letter-spacing:2px; }
+header p { margin:2px 0 0; color:var(--muted); }
+.badge { margin-left:auto; background:var(--green-2); color:var(--green); padding:6px 14px; border-radius:999px; font-size:13px; font-weight:600; }
+.badge.off { background:#efebe3; color:#7a7468; }
+.grid { display:grid; grid-template-columns: 4fr 6fr; gap:18px; align-items:start; }
+.panel { background:var(--paper); border:1px solid #ece6db; border-radius:18px; padding:18px; box-shadow:0 2px 10px rgba(60,50,30,.05); }
+label.f { display:block; font-weight:700; font-size:14px; margin:12px 0 6px; color:var(--green); }
+label.f:first-child { margin-top:0; }
+select, textarea, input[type=password], input[type=text] { width:100%; font:inherit; font-size:15px; padding:9px 12px; border:1px solid #dcd5c8; border-radius:10px; background:#fff; color:var(--ink); }
+textarea { resize:vertical; min-height:76px; }
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; }
+.chips label { display:inline-flex; align-items:center; gap:4px; font-size:14px; padding:4px 10px; border:1px solid #e2dccf; border-radius:999px; background:#fff; cursor:pointer; user-select:none; }
+.chips input { accent-color:var(--green); }
+.chips label:has(input:checked) { background:#f9e1dc; border-color:#e9b9ad; color:#9a4535; }
+button { font:inherit; cursor:pointer; border-radius:12px; border:1px solid #dcd5c8; background:#fff; color:var(--ink); padding:10px 14px; font-weight:600; }
+button:hover { background:var(--green-2); }
+button:disabled { opacity:.45; cursor:not-allowed; }
+#go { width:100%; margin-top:16px; background:var(--green); color:#fff; border:0; font-size:18px; padding:14px; }
+#go:hover { filter:brightness(1.08); }
+.examples { margin-top:14px; }
+.examples .t { font-size:13px; color:var(--green); font-weight:700; margin-bottom:6px; }
+.examples button { font-size:13px; padding:5px 10px; margin:0 6px 6px 0; border-radius:999px; font-weight:500; }
+details.ai { margin-top:16px; border-top:1px dashed #ddd5c6; padding-top:12px; }
+details.ai summary { cursor:pointer; font-weight:700; color:var(--muted); font-size:14px; }
+.small { font-size:13px; color:var(--muted); }
+.tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:12px; }
+.tabs button { border:0; border-radius:10px 10px 0 0; background:transparent; color:var(--muted); padding:8px 14px; }
+.tabs button.on { color:var(--green); box-shadow: inset 0 -3px 0 #3bb58a; }
+.tab { display:none; } .tab.on { display:block; }
+.actions { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+.actions a, .actions button { text-align:center; text-decoration:none; color:var(--ink); border:1px solid #dcd5c8; border-radius:12px; padding:10px; font-weight:600; background:#fff; }
+.actions a.disabled { opacity:.45; pointer-events:none; }
+.skiprow { display:grid; grid-template-columns:1fr auto; gap:8px; margin-top:10px; align-items:end; }
+pre.json { background:#22302c; color:#e6efe9; border-radius:12px; padding:14px; font-size:12.5px; overflow:auto; white-space:pre-wrap; max-height:640px; }
+table { width:100%; border-collapse:collapse; font-size:14px; background:#fff; border-radius:10px; overflow:hidden; }
+th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; }
+th { background:var(--green-2); color:var(--green); }
+#toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#24332f; color:#fff; padding:10px 18px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:9; }
+#toast.show { opacity:.95; }
+.loading { text-align:center; padding:60px 10px; color:var(--muted); }
+
+/* 行程卡片 */
+.we-head { display:flex; gap:12px; align-items:center; background:var(--green-2); border-radius:14px; padding:12px 16px; margin-bottom:6px; }
+.we-head-icon { font-size:28px; }
+.we-title { font-size:21px; font-weight:700; color:var(--green); }
+.we-sub { font-size:14px; color:#4d5d58; margin-top:2px; }
+.we-leg { font-size:13px; color:#7a857f; padding:6px 0 6px 24px; border-left:2px dashed #cfd8cb; margin-left:46px; }
+.we-card { display:flex; gap:14px; align-items:stretch; background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px; }
+.we-time { align-self:center; background:var(--green-2); font-weight:700; font-size:19px; border-radius:10px; padding:10px 12px; min-width:74px; text-align:center; }
+.we-body { flex:1; min-width:0; }
+.we-name { font-size:18px; font-weight:700; }
+.we-stay { font-weight:500; color:var(--muted); font-size:15px; }
+.we-meta { font-size:13px; color:#6c7772; margin:2px 0 6px; }
+.we-dots { color:#c77d4f; letter-spacing:1px; }
+.we-reason { font-size:14px; color:#33413d; }
+.we-tags { margin-top:6px; display:flex; flex-wrap:wrap; gap:4px; }
+.we-tag { font-size:12px; padding:2px 8px; border-radius:999px; background:#f1eee7; color:#6b6458; }
+.we-tag-hit { background:#d7e8d8; color:var(--green); font-weight:600; }
+.we-park { font-size:12px; color:#6c7772; margin-top:6px; }
+.we-link { display:inline-block; margin-top:6px; font-size:13px; color:var(--green); text-decoration:none; font-weight:600; }
+.we-art { width:120px; flex-shrink:0; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:34px; }
+.we-strip { background:var(--green-2); border-radius:10px; padding:9px 14px; margin-top:8px; font-size:14px; }
+.we-strip-cost { background:#f4efe4; } .we-strip-tip { background:#fbf6e9; } .we-over { background:#f9e1dc; }
+.we-empty { text-align:center; padding:70px 20px; color:#4d5d58; }
+.we-empty-icon { font-size:48px; margin-bottom:8px; }
+
+@media (max-width: 860px) {
+  .grid { grid-template-columns:1fr; }
+  header .logo { font-size:34px; }
+  header h1 { font-size:28px; }
+  .badge { margin-left:0; }
+  .we-art { display:none; }
+  .we-leg { margin-left:20px; }
+  .we-card { flex-direction:column; gap:6px; }
+  .we-time { align-self:flex-start; font-size:16px; padding:4px 12px; min-width:0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">⛰️🚗</div>
+    <div><h1>週末小逃跑</h1><p>AI 個人化自駕行程規劃器｜台北・新北半日行程</p></div>
+    <div class="badge" id="badge"></div>
+  </header>
+
+  <div class="grid">
+    <!-- 左：輸入 -->
+    <div class="panel">
+      <label class="f" for="start">出發區域</label>
+      <select id="start"></select>
+      <div class="row2">
+        <div><label class="f" for="startTime">出發時間</label><select id="startTime"></select></div>
+        <div><label class="f" for="hours">可用時間</label><select id="hours"></select></div>
+      </div>
+      <div class="row2">
+        <div><label class="f" for="budget">預算上限（每人）</label><select id="budget"></select></div>
+        <div><label class="f" for="transport">交通方式</label><select id="transport"></select></div>
+      </div>
+      <label class="f" for="text">需求描述</label>
+      <textarea id="text" placeholder="例如：想看海、吃甜點，不要人擠人">星期六下午想散步和吃甜點，避開熱門景點。</textarea>
+      <label class="f">不想去的地點類型（可不選）</label>
+      <div class="chips" id="dislikes"></div>
+      <button id="go">✨ 生成行程</button>
+      <div class="examples"><div class="t">試試不同情境（點一下自動帶入）</div><div id="examples"></div></div>
+
+      <details class="ai" id="aiBox">
+        <summary>🤖 AI 設定（Groq 金鑰）</summary>
+        <p class="small">填入金鑰後，會由 Groq 的大型語言模型理解需求、撰寫推薦原因。金鑰只存在<b>這台電腦的這個瀏覽器</b>，不會寫進檔案。沒有金鑰時會使用規則式備援。</p>
+        <label class="f" for="key">Groq API 金鑰</label>
+        <input id="key" type="password" placeholder="gsk_..." autocomplete="off">
+        <label class="f" for="model">模型</label>
+        <select id="model"></select>
+        <div class="row2" style="margin-top:10px">
+          <button id="saveKey">儲存金鑰</button>
+          <button id="clearKey">清除金鑰</button>
+        </div>
+      </details>
+    </div>
+
+    <!-- 右：結果 -->
+    <div class="panel" id="resultPanel">
+      <div class="tabs">
+        <button data-tab="plan" class="on">推薦行程</button>
+        <button data-tab="analysis">AI 解析過程</button>
+        <button data-tab="history">偏好紀錄</button>
+      </div>
+      <div class="tab on" id="tab-plan">
+        <div id="plan"><div class="we-empty"><div class="we-empty-icon">🗺️</div><div>在左邊輸入條件，按下「生成行程」</div><div class="small">系統會從台北、新北的地點資料庫挑出最順路的半日行程</div></div></div>
+        <div class="actions">
+          <a id="mapBtn" class="disabled" target="_blank" rel="noopener">📍 開啟地圖路線</a>
+          <button id="likeBtn" disabled>👍 喜歡</button>
+          <button id="rerollBtn" disabled>🔄 換一組</button>
+        </div>
+        <div class="skiprow">
+          <div><label class="f" for="skipSel">不喜歡其中一站？</label><select id="skipSel" disabled></select></div>
+          <button id="skipBtn" disabled>⏭️ 跳過這個地點</button>
+        </div>
+      </div>
+      <div class="tab" id="tab-analysis">
+        <p id="analysisInfo" class="small">生成行程後，這裡會顯示 AI 如何理解你的需求、系統如何篩選地點。</p>
+        <pre class="json" id="analysis"></pre>
+      </div>
+      <div class="tab" id="tab-history">
+        <p id="weights" class="small"></p>
+        <table id="histTable"></table>
+        <button id="clearHist" style="margin-top:10px;font-size:13px">清除回饋紀錄</button>
+      </div>
+    </div>
+  </div>
+  <p class="small" style="text-align:center;margin-top:24px">地點、花費與停車資訊為小組整理的預估值，出發前請以 Google 地圖與現場資訊為準。</p>
+</div>
+<div id="toast"></div>
+
+<script>
+/*__DATA__*/
+</script>
+<script>
+"use strict";
+const { PLACES, START_AREAS, ALL_CATEGORIES, CATEGORY_EMOJI, CARD_BG, KEYWORDS, CROWD_WORDS,
+        PARSE_PROMPT, NOTES_PROMPT, GROQ_MODELS, EXAMPLES } = DATA;
+const TRANSPORTS = ["開車", "機車", "大眾運輸"];
+const $ = (id) => document.getElementById(id);
+
+/* ---------- 儲存（瀏覽器 localStorage，打不開時改用記憶體） ---------- */
+const mem = {};
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return k in mem ? mem[k] : d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { mem[k] = v; } },
+  del(k) { try { localStorage.removeItem(k); } catch { delete mem[k]; } },
+};
+
+/* ---------- 距離與交通 ---------- */
+function haversineKm(a, b) {
+  const r = (x) => x * Math.PI / 180;
+  const [lat1, lng1, lat2, lng2] = [r(a[0]), r(a[1]), r(b[0]), r(b[1])];
+  const d = Math.sin((lat2 - lat1) / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin((lng2 - lng1) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(d));
+}
+function travel(a, b, transport) {
+  const km = haversineKm(a, b) * 1.4;
+  let speed, overhead;
+  if (transport === "大眾運輸") { speed = 24; overhead = 12; }
+  else if (transport === "機車") { speed = km < 10 ? 28 : 35; overhead = 3; }
+  else { speed = km < 10 ? 24 : 40; overhead = 8; }
+  const minutes = overhead + km / speed * 60;
+  return [Math.floor(minutes / 5 + 0.5) * 5 || 5, km];
+}
+function tripCost(km, transport) {
+  if (transport === "開車") return Math.trunc(km * 2.5);
+  if (transport === "機車") return Math.trunc(km);
+  return Math.trunc(20 + km * 1.2);
+}
+const enc = encodeURIComponent;
+const placeMapUrl = (name, district) => "https://www.google.com/maps/search/?api=1&query=" + enc(`${name} ${district}`);
+function routeMapUrl(origin, stops, transport) {
+  const mode = transport === "大眾運輸" ? "transit" : "driving";
+  const names = stops.map((s) => `${s.name} ${s.district}`);
+  let url = `https://www.google.com/maps/dir/?api=1&origin=${enc(origin)}&destination=${enc(names[names.length - 1])}&travelmode=${mode}`;
+  if (names.length > 1) url += "&waypoints=" + enc(names.slice(0, -1).join("|"));
+  return url;
+}
+const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+const toHHMM = (m) => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+
+/* ---------- 規則式需求解析（與 Python 版相同） ---------- */
+function parseRules(text) {
+  text = text || "";
+  const neg = [...text.matchAll(/(?:不想|不要|不去|避開|討厭|不喜歡|別)([^，。,.!！？\s]{1,8})/g)].map((m) => m[1]).join(" ");
+  const likes = [], dislikes = [];
+  for (const [cat, words] of Object.entries(KEYWORDS)) {
+    if (words.some((w) => neg.includes(w))) dislikes.push(cat);
+    else if (words.some((w) => text.includes(w))) likes.push(cat);
+  }
+  return {
+    likes, dislikes: dislikes.filter((d) => !likes.includes(d)),
+    avoid_crowds: CROWD_WORDS.some((w) => text.includes(w)),
+    prefer_indoor: likes.includes("室內"),
+    mood: likes.length ? "想" + likes.slice(0, 2).join("、") : "輕鬆出走",
+    notes: "",
+  };
+}
+function cleanCond(p) {
+  const valid = (xs) => (Array.isArray(xs) ? xs : []).filter((x) => ALL_CATEGORIES.includes(x));
+  const truthy = (v) => v === true || (typeof v === "string" && v.length > 0 && v !== "false") || (typeof v === "number" && v !== 0);
+  return {
+    likes: valid(p.likes), dislikes: valid(p.dislikes),
+    avoid_crowds: truthy(p.avoid_crowds), prefer_indoor: truthy(p.prefer_indoor),
+    mood: String(p.mood ?? "").slice(0, 20), notes: String(p.notes ?? "").slice(0, 80),
+  };
+}
+
+/* ---------- Groq ---------- */
+let lastModel = "";
+async function groqJson(prompt) {
+  const key = store.get("groqKey", "");
+  const preferred = store.get("groqModel", GROQ_MODELS[0]);
+  const models = [...new Set([preferred, ...GROQ_MODELS])];
+  const errors = [];
+  for (const model of models) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 25000);
+    try {
+      const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST", signal: ctrl.signal,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({
+          model, temperature: 0.4, response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: "你只輸出合法的 JSON，不要加任何說明文字或 Markdown。" },
+            { role: "user", content: prompt },
+          ],
+        }),
+      });
+      if (!r.ok) {
+        const body = await r.text();
+        if (r.status === 401) throw new Error("金鑰無效（401）");
+        throw new Error(`HTTP ${r.status} ${body.slice(0, 80)}`);
+      }
+      const j = await r.json();
+      lastModel = model;
+      return JSON.parse(j.choices[0].message.content);
+    } catch (e) {
+      errors.push(`${model}: ${e.name === "AbortError" ? "逾時" : e.message}`);
+      if (String(e.message).includes("401")) break;
+    } finally { clearTimeout(timer); }
+  }
+  throw new Error(errors.join("; "));
+}
+const fillTemplate = (tpl, vars) => {
+  let s = tpl.replaceAll("{{", "{").replaceAll("}}", "}");
+  for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, v);
+  return s;
+};
+async function parseRequest(text) {
+  if (store.get("groqKey", "") && text.trim()) {
+    try {
+      const raw = await groqJson(fillTemplate(PARSE_PROMPT, { categories: ALL_CATEGORIES.join("、"), text }));
+      return [cleanCond(raw), `Groq（${lastModel}）`];
+    } catch (e) {
+      return [cleanCond(parseRules(text)), `規則式備援（LLM 呼叫失敗：${e.message.slice(0, 60)}）`];
+    }
+  }
+  return [cleanCond(parseRules(text)), "規則式備援（未設定 Groq 金鑰）"];
+}
+function notesRules(cond, stops) {
+  const likes = new Set(cond.likes || []);
+  const reasons = {};
+  for (const s of stops) {
+    const matched = s.categories.filter((c) => likes.has(c));
+    const parts = [];
+    if (matched.length) parts.push("符合你想要的" + matched.join("、"));
+    if (cond.avoid_crowds && s.popularity <= 2) parts.push("人潮較少");
+    if (!parts.length) parts.push("順路且在預算內");
+    reasons[s.id] = parts.join("，") + "。" + s.highlight;
+  }
+  let tip = "熱門時段停車不易，建議提早出發。";
+  const last = stops[stops.length - 1];
+  if (last && last.best_time === "傍晚" && (last.arrive || "00:00") >= "16:00") tip = "最後一站安排在傍晚，記得留意日落時間。";
+  else if (stops.some((s) => s.indoor)) tip = "行程中有室內地點，天氣不好也能照常出發。";
+  return {
+    title: (cond.mood || "週末小逃跑").slice(0, 12),
+    summary: `第一站從${stops[0] ? stops[0].name : ""}開始，把你想要的活動排成順路、不超預算的半日行程。`,
+    reasons, tip,
+  };
+}
+async function writeNotes(cond, stops) {
+  const fb = notesRules(cond, stops);
+  if (store.get("groqKey", "") && stops.length) {
+    const lines = stops.map((s) => `- id=${s.id}｜${s.name}（${s.district}）｜類型：${s.categories.join("、")}｜人潮指數 ${s.popularity}/5｜預估花費 NT$${s.cost}｜特色：${s.highlight}｜停車：${s.parking}`).join("\n");
+    try {
+      const raw = await groqJson(fillTemplate(NOTES_PROMPT, { conditions: JSON.stringify(cond), stops: lines }));
+      const rs = raw.reasons || {};
+      const reasons = {};
+      for (const s of stops) reasons[s.id] = String(rs[s.id] || fb.reasons[s.id]);
+      return [{ title: String(raw.title || fb.title).slice(0, 20), summary: String(raw.summary || fb.summary), reasons, tip: String(raw.tip || fb.tip) }, `Groq（${lastModel}）`];
+    } catch (e) {
+      return [fb, `規則式備援（LLM 呼叫失敗：${e.message.slice(0, 60)}）`];
+    }
+  }
+  return [fb, "規則式備援"];
+}
+
+/* ---------- 回饋（取代 SQLite，存在瀏覽器） ---------- */
+const fbGet = () => store.get("feedback", []);
+function fbRecord(stops, action) {
+  const rows = fbGet();
+  const ts = new Date().toLocaleString("zh-TW", { hour12: false });
+  for (const s of stops) rows.push({ ts, id: s.id, name: s.name, categories: s.categories, action });
+  store.set("feedback", rows);
+}
+function prefWeights() {
+  const cat = {}, place = {};
+  for (const r of fbGet()) {
+    if (r.action === "like") { place[r.id] = (place[r.id] || 0) + 1.5; for (const c of r.categories) cat[c] = (cat[c] || 0) + 0.4; }
+    else { place[r.id] = (place[r.id] || 0) - 3; for (const c of r.categories) cat[c] = (cat[c] || 0) - 0.25; }
+  }
+  for (const c in cat) cat[c] = Math.max(-1.5, Math.min(2, cat[c]));
+  return [cat, place];
+}
+
+/* ---------- 行程規劃（與 Python 版 planner.py 相同的演算法） ---------- */
+function jitter(seed, pid) {
+  let h = 2166136261 >>> 0;
+  for (const b of new TextEncoder().encode(`${seed}-${pid}`)) h = Math.imul(h ^ b, 16777619) >>> 0;
+  return (h % 1000) / 1000 * 1.2;
+}
+function filterPlaces(req, exclude) {
+  const reasons = { "不想去的類型": 0, "單點超出預算": 0, "距離太遠": 0, "已跳過": 0 };
+  const origin = START_AREAS[req.start_area], total = Math.trunc(req.hours * 60);
+  const keep = [];
+  for (const p of PLACES) {
+    if (exclude.has(p.id)) { reasons["已跳過"]++; continue; }
+    if (p.categories.some((c) => req.dislikes.includes(c))) { reasons["不想去的類型"]++; continue; }
+    if (p.cost > req.budget * 0.7) { reasons["單點超出預算"]++; continue; }
+    const [oneWay] = travel(origin, [p.lat, p.lng], req.transport);
+    if (oneWay * 2 + p.stay_min > total) { reasons["距離太遠"]++; continue; }
+    keep.push(p);
+  }
+  return [keep, reasons];
+}
+function scorePlace(p, req, catW, placeW, seed) {
+  let s = 0;
+  if (req.avoid_crowds) s += (3 - p.popularity) * 1.2;
+  if (req.prefer_indoor) s += p.indoor ? 2 : -1;
+  for (const c of p.categories) s += catW[c] || 0;
+  s += placeW[p.id] || 0;
+  s += jitter(seed, p.id);
+  return s;
+}
+function* permutations(arr, k) {
+  if (k === 0) { yield []; return; }
+  for (let i = 0; i < arr.length; i++) {
+    const rest = arr.slice(0, i).concat(arr.slice(i + 1));
+    for (const p of permutations(rest, k - 1)) yield [arr[i], ...p];
+  }
+}
+function buildItinerary(req, { seed = 0, exclude = new Set(), catW = {}, placeW = {}, maxStops = 3 } = {}) {
+  const origin = START_AREAS[req.start_area], total = Math.trunc(req.hours * 60), start = toMin(req.start_time);
+  const [rows, filteredOut] = filterPlaces(req, exclude);
+  const empty = (msg, n) => ({ stops: [], total_cost: 0, cost_breakdown: {}, end_time: req.start_time, return_min: 0, route_url: "", filtered_out: filteredOut, candidates: n, message: msg });
+  if (!rows.length) return empty("找不到符合條件的地點，試著放寬預算、時間或不想去的類型。", 0);
+  const base = {};
+  for (const r of rows) base[r.id] = scorePlace(r, req, catW, placeW, seed);
+  const likes = new Set(req.likes);
+
+  function evaluate(order) {
+    let pos = origin, t = 0, fuel = 0, parking = 0, tickets = 0, totalTravel = 0, val = 0;
+    const covered = new Set(), stops = [];
+    for (const r of order) {
+      const [go, km] = travel(pos, [r.lat, r.lng], req.transport);
+      const arrive = start + t + go;
+      const park = req.transport === "開車" ? r.parking_fee * Math.max(1, Math.round(r.stay_min / 60)) : 0;
+      let v = base[r.id];
+      if (r.best_time === "傍晚") v += arrive + r.stay_min >= 17 * 60 + 30 ? 1.5 : -1.0;
+      else if (r.best_time === "上午") v += arrive < 12 * 60 ? 0.8 : -0.8;
+      const hits = r.categories.filter((c) => likes.has(c));
+      v += 3 * hits.filter((c) => !covered.has(c)).length + 0.8 * hits.filter((c) => covered.has(c)).length;
+      val += v;
+      r.categories.forEach((c) => covered.add(c));
+      stops.push({ ...r, arrive: toHHMM(arrive), leave: toHHMM(arrive + r.stay_min), travel_min: go,
+                   travel_km: Math.round(km * 10) / 10, map_url: placeMapUrl(r.name, r.district) });
+      t += go + r.stay_min; totalTravel += go;
+      fuel += tripCost(km, req.transport); parking += park; tickets += r.cost;
+      pos = [r.lat, r.lng];
+    }
+    const [back, km] = travel(pos, origin, req.transport);
+    fuel += tripCost(km, req.transport); t += back; totalTravel += back;
+    if (t > total || tickets + fuel + parking > req.budget) return null;
+    val -= 15 * totalTravel / total;
+    val += stops.length > 1 ? 0 : -3;
+    return [val, stops, { fuel, parking, tickets, t, back }];
+  }
+
+  const top = [...rows].sort((a, b) =>
+    (base[b.id] + 3 * b.categories.filter((c) => likes.has(c)).length) -
+    (base[a.id] + 3 * a.categories.filter((c) => likes.has(c)).length)).slice(0, 14);
+  let best = null;
+  for (let k = 1; k <= maxStops; k++)
+    for (const perm of permutations(top, k)) {
+      const res = evaluate(perm);
+      if (res && (best === null || res[0] > best[0])) best = res;
+    }
+  if (!best) return empty("時間或預算不足以安排任何地點，試著延長時間或提高預算。", rows.length);
+  const [, stops, info] = best;
+  const label = req.transport === "大眾運輸" ? "車資" : "油資";
+  const breakdown = { "門票／餐飲": info.tickets, [label]: info.fuel };
+  if (req.transport === "開車") breakdown["停車費"] = info.parking;
+  return {
+    stops, cost_breakdown: breakdown, total_cost: Object.values(breakdown).reduce((a, b) => a + b, 0),
+    end_time: toHHMM(start + info.t), return_min: info.back,
+    route_url: routeMapUrl(`${origin[0]},${origin[1]}`, stops, req.transport),
+    filtered_out: filteredOut, candidates: rows.length, message: "",
+  };
+}
+
+/* ---------- 畫面 ---------- */
+const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dots = (n) => "●".repeat(n) + "○".repeat(5 - n);
+function planHtml(plan, notes, req) {
+  if (!plan.stops.length) return `<div class="we-empty"><div class="we-empty-icon">🤔</div><div>${esc(plan.message)}</div></div>`;
+  const icon = { "開車": "🚗", "機車": "🛵", "大眾運輸": "🚇" }[req.transport];
+  const likes = new Set(req.likes);
+  let h = `<div class="we-head"><span class="we-head-icon">📅</span><div><div class="we-title">${esc(notes.title || "推薦行程")}</div><div class="we-sub">${esc(notes.summary || "")}</div></div></div>`;
+  plan.stops.forEach((s, i) => {
+    h += `<div class="we-leg">${icon} ${i === 0 ? "出發" : "移動"}約 ${s.travel_min} 分鐘（${s.travel_km} km）</div>`;
+    const main = s.categories.find((c) => likes.has(c)) || s.categories[0];
+    const emojis = s.categories.slice(0, 3).map((c) => CATEGORY_EMOJI[c] || "").join("");
+    const tags = s.categories.map((c) => `<span class="we-tag${likes.has(c) ? " we-tag-hit" : ""}">${esc(c)}</span>`).join("");
+    const park = req.transport === "開車" ? `<div class="we-park">🅿️ ${esc(s.parking)}（預估 NT$${s.parking_fee}/小時）</div>` : "";
+    h += `<div class="we-card"><div class="we-time">${s.arrive}</div><div class="we-body">
+      <div class="we-name">${esc(s.name)} <span class="we-stay">｜${s.stay_min} 分鐘</span></div>
+      <div class="we-meta">${esc(s.city + s.district)} · ${s.cost === 0 ? "免費" : "約 NT$" + s.cost} · 人潮 <span class="we-dots">${dots(s.popularity)}</span></div>
+      <div class="we-reason">${esc(notes.reasons[s.id] || s.highlight)}</div>
+      <div class="we-tags">${tags}</div>${park}
+      <a class="we-link" href="${esc(s.map_url)}" target="_blank" rel="noopener">📍 在地圖上查看</a>
+      </div><div class="we-art" style="background:${CARD_BG[main] || CARD_BG._default}">${emojis}</div></div>`;
+  });
+  h += `<div class="we-leg">${icon} 回程約 ${plan.return_min} 分鐘，預計 ${plan.end_time} 回到出發地</div>`;
+  const bits = req.likes.filter((c) => plan.stops.some((s) => s.categories.includes(c)));
+  if (req.avoid_crowds) bits.push("避開人潮");
+  if (req.prefer_indoor) bits.push("室內優先");
+  const costBits = Object.entries(plan.cost_breakdown).map(([k, v]) => `${k} ${v}`).join(" ＋ ");
+  h += `<div class="we-strip">🍃 符合偏好：${esc(bits.join("、") || "依距離與時間安排")}</div>
+    <div class="we-strip we-strip-cost${plan.total_cost > req.budget ? " we-over" : ""}">💰 預估每人花費 NT$${plan.total_cost}（${esc(costBits)}）／預算 NT$${req.budget}</div>
+    <div class="we-strip we-strip-tip">💡 ${esc(notes.tip || "")}</div>`;
+  return h;
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200); }
+function refreshBadge() {
+  const on = !!store.get("groqKey", "");
+  $("badge").textContent = on ? "Groq 金鑰已設定" : "示範模式（規則式備援）";
+  $("badge").className = "badge" + (on ? "" : " off");
+}
+function refreshHistory() {
+  const [cat] = prefWeights();
+  const ranked = Object.entries(cat).filter(([, w]) => w).sort((a, b) => b[1] - a[1]);
+  $("weights").innerHTML = ranked.length
+    ? "<b>系統學到的類型偏好：</b> " + ranked.map(([c, w]) => `${esc(c)} ${w > 0 ? "+" : ""}${w.toFixed(1)}`).join("　")
+    : "還沒有回饋紀錄。按「喜歡」或「跳過」後，這裡會顯示系統學到的偏好。";
+  const rows = fbGet().slice(-30).reverse();
+  $("histTable").innerHTML = "<tr><th>時間</th><th>地點</th><th>回饋</th></tr>" +
+    (rows.map((r) => `<tr><td>${esc(r.ts)}</td><td>${esc(r.name)}</td><td>${r.action === "like" ? "👍 喜歡" : "⏭️ 跳過"}</td></tr>`).join("") || `<tr><td colspan="3" class="small">（尚無紀錄）</td></tr>`);
+}
+
+let st = {};
+function readInputs() {
+  return {
+    start_area: $("start").value, start_time: $("startTime").value, hours: parseFloat($("hours").value),
+    budget: parseInt($("budget").value, 10), transport: $("transport").value, text: $("text").value,
+    dislikes: [...document.querySelectorAll("#dislikes input:checked")].map((x) => x.value),
+  };
+}
+function setBusy(b) {
+  ["go", "likeBtn", "rerollBtn", "skipBtn"].forEach((id) => ($(id).disabled = b || (id !== "go" && !(st.stops && st.stops.length))));
+  $("go").textContent = b ? "⏳ 規劃中…" : "✨ 生成行程";
+}
+async function planAndRender() {
+  const [catW, placeW] = prefWeights();
+  for (const pid of st.recent || []) placeW[pid] = (placeW[pid] || 0) - 4;
+  const plan = buildItinerary(st.req, { seed: st.seed, exclude: new Set(st.skipped), catW, placeW });
+  if (store.get("groqKey", "") && plan.stops.length) $("plan").innerHTML = `<div class="loading">🤖 AI 正在撰寫推薦原因…</div>`;
+  const [notes, notesSrc] = await writeNotes(st.cond, plan.stops);
+  st.stops = plan.stops;
+  st.recent = [...new Set([...(st.recent || []), ...plan.stops.map((s) => s.id)])].slice(-9);
+  $("plan").innerHTML = planHtml(plan, notes, st.req);
+  const map = $("mapBtn");
+  if (plan.route_url) { map.href = plan.route_url; map.classList.remove("disabled"); } else { map.removeAttribute("href"); map.classList.add("disabled"); }
+  $("skipSel").innerHTML = plan.stops.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+  $("skipSel").disabled = !plan.stops.length;
+  const r = st.req;
+  const analysis = {
+    "1. 表單條件": { "出發區域": r.start_area, "出發時間": r.start_time, "可用時間(小時)": r.hours, "預算": r.budget, "交通方式": r.transport },
+    "2. AI 從文字解析出的條件": st.cond,
+    "3. 資料篩選": { "資料庫地點數": PLACES.length, "被刷掉的原因": plan.filtered_out, "通過篩選的候選地點": plan.candidates },
+    "4. 你的回饋造成的類型加權": Object.fromEntries(Object.entries(catW).filter(([, w]) => w).map(([c, w]) => [c, Math.round(w * 100) / 100])),
+    "5. 排出的行程": plan.stops.map((s) => `${s.arrive} ${s.name}`),
+  };
+  $("analysis").textContent = JSON.stringify(analysis, null, 2);
+  $("analysisInfo").innerHTML = `<b>需求解析：</b>${esc(st.parseSrc)}　<b>推薦說明：</b>${esc(notesSrc)}<br>AI 只負責「理解需求」和「寫推薦原因」，地點一律來自資料庫，避免模型編造不存在的景點。`;
+}
+async function generate() {
+  setBusy(true);
+  try {
+    const f = readInputs();
+    $("plan").innerHTML = `<div class="loading">${store.get("groqKey", "") ? "🤖 AI 正在理解你的需求…" : "⏳ 規劃中…"}</div>`;
+    const [cond, src] = await parseRequest(f.text);
+    const dislikes = [...new Set([...cond.dislikes, ...f.dislikes])].sort();
+    const likes = cond.likes.filter((c) => !dislikes.includes(c));
+    st = { seed: 0, skipped: [], recent: [], parseSrc: src, cond: { ...cond, likes, dislikes },
+           req: { ...f, likes, dislikes, avoid_crowds: cond.avoid_crowds, prefer_indoor: cond.prefer_indoor } };
+    await planAndRender();
+    showTab("plan");
+    if (window.innerWidth < 860) $("resultPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+  } finally { setBusy(false); }
+}
+
+/* ---------- 初始化 ---------- */
+function opts(sel, items, value) { $(sel).innerHTML = items.map(([v, t]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(t)}</option>`).join(""); }
+opts("start", Object.keys(START_AREAS).map((k) => [k, k]), "台北車站／中正");
+const times = []; for (let h = 8; h <= 18; h++) for (const m of [0, 30]) times.push(String(h).padStart(2, "0") + ":" + (m ? "30" : "00"));
+opts("startTime", times.map((t) => [t, t]), "14:00");
+opts("hours", [2, 3, 4, 5, 6].map((h) => [String(h), `${h} 小時`]), "4");
+opts("budget", [300, 500, 800, 1000, 1500, 2000].map((b) => [String(b), `NT$${b}`]), "800");
+opts("transport", TRANSPORTS.map((t) => [t, t]), "開車");
+opts("model", GROQ_MODELS.map((m) => [m, m]), store.get("groqModel", GROQ_MODELS[0]));
+$("dislikes").innerHTML = ALL_CATEGORIES.map((c) => `<label><input type="checkbox" value="${esc(c)}">${esc(c)}</label>`).join("");
+$("examples").innerHTML = EXAMPLES.map((e, i) => `<button data-ex="${i}">${esc(e.label)}</button>`).join("");
+$("examples").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-ex]"); if (!b) return;
+  const e = EXAMPLES[+b.dataset.ex];
+  $("start").value = e.start; $("startTime").value = e.time; $("hours").value = String(e.hours);
+  $("budget").value = String(e.budget); $("transport").value = e.transport; $("text").value = e.text;
+  document.querySelectorAll("#dislikes input").forEach((x) => (x.checked = e.dislikes.includes(x.value)));
+  toast(`已帶入「${e.label}」，按生成行程試試看`);
+});
+function showTab(name) {
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.id === "tab-" + name));
+  if (name === "history") refreshHistory();
+}
+document.querySelector(".tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showTab(b.dataset.tab); });
+$("go").addEventListener("click", generate);
+$("rerollBtn").addEventListener("click", async () => { if (!st.req) return; setBusy(true); try { st.seed += 1; await planAndRender(); } finally { setBusy(false); } });
+$("likeBtn").addEventListener("click", () => { if (!st.stops?.length) return; fbRecord(st.stops, "like"); refreshHistory(); toast("已記錄！之後會多推薦類似的地點 👍"); });
+$("skipBtn").addEventListener("click", async () => {
+  const pid = $("skipSel").value, target = (st.stops || []).filter((s) => s.id === pid);
+  if (!target.length) return;
+  fbRecord(target, "skip"); st.skipped.push(pid);
+  toast(`已跳過「${target[0].name}」，重新安排行程`);
+  setBusy(true); try { await planAndRender(); refreshHistory(); } finally { setBusy(false); }
+});
+$("clearHist").addEventListener("click", () => { store.del("feedback"); refreshHistory(); toast("已清除回饋紀錄"); });
+$("saveKey").addEventListener("click", () => {
+  const k = $("key").value.trim();
+  if (!k) { toast("請先貼上金鑰"); return; }
+  store.set("groqKey", k); store.set("groqModel", $("model").value); $("key").value = "";
+  refreshBadge(); toast("金鑰已儲存在這個瀏覽器");
+});
+$("clearKey").addEventListener("click", () => { store.del("groqKey"); refreshBadge(); toast("已清除金鑰，改用規則式備援"); });
+$("model").addEventListener("change", () => store.set("groqModel", $("model").value));
+if (store.get("groqKey", "")) $("key").placeholder = "已儲存（要換金鑰再貼上新的）";
+refreshBadge(); refreshHistory(); setBusy(false);
+
+// 讓 node 測試可以呼叫
+if (typeof module !== "undefined") module.exports = { buildItinerary, parseRules };
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@ short_description: AI 個人化自駕半日行程規劃器（台北・新北）
 輸入出發區域、可用時間、預算、交通方式和一句話需求，系統會從台北、新北的地點資料庫挑出符合條件、順路、不超預算的半日行程，並由 AI 說明推薦原因。
 
 - 📄 專題介紹網站：`https://<你的帳號>.github.io/weekend-escape/`
-- 🚀 線上 Demo：`https://huggingface.co/spaces/<HF 帳號>/weekend-escape`
+- 🚀 網頁版 App：`https://<你的帳號>.github.io/weekend-escape/app.html`（也可以下載 `docs/app.html` 雙擊使用）
 - 📓 Colab：`https://colab.research.google.com/github/<你的帳號>/weekend-escape/blob/main/notebooks/weekend_escape_colab.ipynb`
 
 ## 專案結構
@@ -32,7 +32,8 @@ data/places.csv            38 個台北、新北地點（小組整理）
 tests/                     自動化測試（85 項）
 scripts/run_scenarios.py   多情境行程範例
 notebooks/                 Colab 筆記本
-docs/                      專題介紹網站（GitHub Pages）
+docs/                      專題介紹網站（GitHub Pages）與網頁版 App（app.html）
+scripts/build_web_app.py   從 Python 版資料與提示詞產生 docs/app.html
 ```
 
 ## 本機執行

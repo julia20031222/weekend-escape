@@ -14,7 +14,8 @@
     colab: github
       ? `https://colab.research.google.com/github/${github}/blob/main/notebooks/weekend_escape_colab.ipynb`
       : "",
-    demo: cfg.hfSpace ? `https://huggingface.co/spaces/${cfg.hfSpace}` : "",
+    demo: cfg.hfSpace ? `https://huggingface.co/spaces/${cfg.hfSpace}` : "app.html",
+    webapp: "app.html",
   };
 
   document.querySelectorAll("[data-link]").forEach((a) => {
