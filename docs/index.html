@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>週末小逃跑 - AI 個人化自駕行程規劃器｜期末專題</title>
+<meta name="description" content="輸入時間、預算和心情，AI 幫你排出台北、新北的半日自駕行程。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav><div class="inner">
+  <a class="brand" href="#top">⛰️🚗 週末小逃跑</a>
+  <a class="nl" href="#video-sec">介紹影片</a>
+  <a class="nl" href="#model">一、模型</a>
+  <a class="nl" href="#goal">二、目的</a>
+  <a class="nl" href="#process">三、專案重點</a>
+  <a class="nl" href="#result">四、最終成果</a>
+  <a class="nl" href="#reflection">五、反思</a>
+</div></nav>
+
+<header class="hero" id="top"><div class="inner">
+  <span class="kicker">期末專題｜AI 個人化自駕行程規劃器</span>
+  <h1>週末小逃跑</h1>
+  <p class="lead">週末臨時想出門？說出你有幾小時、多少預算、今天想做什麼，系統會從台北・新北的地點資料庫挑出順路、不超預算、符合心情的半日行程，並由 AI 說明推薦原因。</p>
+  <div class="btns">
+    <a class="btn primary" data-link="demo" target="_blank" rel="noopener">🚀 線上試用</a>
+    <a class="btn" data-link="colab" target="_blank" rel="noopener">📓 Colab 實作</a>
+    <a class="btn" data-link="github" target="_blank" rel="noopener">💻 GitHub 原始碼</a>
+  </div>
+</div></header>
+
+<main>
+
+<!-- ================= 影片 ================= -->
+<section id="video-sec">
+  <h2>🎬 專案介紹影片（3 分鐘）</h2>
+  <div class="video" id="video">
+    <div class="ph"><b>影片準備中</b><span class="small">在 <code>docs/config.js</code> 填入 YouTube 網址後會自動顯示在這裡</span></div>
+  </div>
+  <p class="small muted">影片連結：<a id="video-link" href="#">尚未設定</a></p>
+
+  <div class="card linkbox" style="margin-top:18px">
+    <a data-link="demo" target="_blank" rel="noopener"><span class="lbl">🚀 線上 Demo</span><span class="url"></span></a>
+    <a data-link="colab" target="_blank" rel="noopener"><span class="lbl">📓 Colab 筆記本</span><span class="url"></span></a>
+    <a data-link="github" target="_blank" rel="noopener"><span class="lbl">💻 GitHub 原始碼</span><span class="url"></span></a>
+  </div>
+</section>
+
+<!-- ================= 一、模型 ================= -->
+<section id="model">
+  <h2><span class="num">一</span>使用的模型</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3 style="margin-top:0">🤖 Google Gemini（大型語言模型）</h3>
+      <p>透過 Google 官方的 <code>google-genai</code> Python SDK 呼叫 Gemini API，預設模型為 <code>gemini-3.8-flash</code>（Flash 系列，速度快、有免費額度，適合即時互動）。實際使用的模型名稱會顯示在介面的「AI 解析過程」分頁。</p>
+      <p>在這個專案中，Gemini 負責兩件事：</p>
+      <ul class="clean">
+        <li><b>理解需求：</b>把「星期六下午想散步吃甜點、避開人潮」這類自然語言，轉成系統能用的 JSON 條件。</li>
+        <li><b>撰寫說明：</b>根據系統選出的地點資料，寫出行程標題、每一站的推薦原因和小提醒。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">🧩 AI 與程式的分工</h3>
+      <p>我們刻意<b>不讓 AI 直接決定去哪裡</b>。地點選擇、時間、預算計算都由 Python 程式依資料庫處理，因為：</p>
+      <ul class="clean">
+        <li>大型語言模型可能編造不存在的店家或錯誤的營業資訊。</li>
+        <li>時間、金額的加總需要精確計算，程式比模型可靠。</li>
+        <li>結果可以重現、可以寫自動化測試驗證。</li>
+      </ul>
+      <p class="small muted">另外設計了「規則式備援」：沒有 API 金鑰、額度用完或網路失敗時，系統會改用關鍵字規則解析需求，Demo 不會中斷。</p>
+    </div>
+  </div>
+  <h3>其他使用的技術</h3>
+  <div class="table-wrap"><table>
+    <tr><th>技術</th><th>用途</th></tr>
+    <tr><td>Gradio</td><td>使用者操作介面（輸入條件、查看行程、喜歡／跳過）</td></tr>
+    <tr><td>Python + Pandas</td><td>讀取地點資料、篩選、評分、排出最佳順序</td></tr>
+    <tr><td>CSV 地點資料</td><td>38 個台北、新北地點：類型、花費、停留時間、人潮指數、停車資訊</td></tr>
+    <tr><td>SQLite</td><td>記錄使用者按「喜歡」「跳過」，換算成下次推薦的加權</td></tr>
+    <tr><td>Google Maps 連結</td><td>每個地點的位置連結，以及整趟行程的導航路線</td></tr>
+    <tr><td>GitHub Pages、Hugging Face Spaces、Colab</td><td>專題網站、線上 Demo、雲端實作</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= 二、目的 ================= -->
+<section id="goal">
+  <h2><span class="num">二</span>專案想達成的目的</h2>
+  <div class="grid g3">
+    <div class="card"><h3 style="margin-top:0">😮‍💨 想解決的問題</h3>
+      <p>週末臨時想出門，常常要花很多時間查景點、比預算、找停車，再自己排順路的行程。熟悉熱門景點的人，也不容易找到符合當天心情的新選擇。</p></div>
+    <div class="card"><h3 style="margin-top:0">🙋 目標使用者</h3>
+      <p>想在週末臨時安排短程出遊的人，特別是<b>開車出門、想避開人潮</b>，或是想依照當天心情找行程的人。</p></div>
+    <div class="card"><h3 style="margin-top:0">🎯 預期成果</h3>
+      <p>輸入一次條件，就能得到一份<b>時間排得下、預算不超過、地點順路</b>、而且說得出為什麼推薦的半日行程，還能按喜歡或跳過讓下一次推薦更準。</p></div>
+  </div>
+  <h3>使用情境範例</h3>
+  <div class="card">
+    <p style="margin:0">💬「星期六下午有四小時，從台北出發，開車，想找可以散步和吃甜點的地方，希望避開熱門觀光景點，預算控制在 800 元左右。」</p>
+    <p class="muted" style="margin:8px 0 0">→ 系統解析出「散步、甜點、避開人潮」，從 38 個地點篩選並排出順序，附上每站停留時間、車程、預估花費（含油資、停車費）與地圖路線。</p>
+  </div>
+  <h3>最初的介面構想</h3>
+  <figure><img src="images/concept-mockup.png" alt="介面構想示意圖">
+  <figcaption>企劃階段的操作頁面示意圖，最終版本依此配色與版面實作。</figcaption></figure>
+</section>
+
+<!-- ================= 三、專案重點 ================= -->
+<section id="process">
+  <h2><span class="num">三</span>專案重點與開發過程</h2>
+
+  <h3>1. 系統流程</h3>
+  <div class="flow">
+    <div class="step"><span class="who user">使用者</span><b>輸入需求</b><span class="small">出發區域、時間、預算、交通方式、一句話描述、不想去的類型</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="who ai">Gemini</span><b>理解需求</b><span class="small">把文字轉成喜好類型、是否避開人潮、是否偏好室內</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="who sys">Python</span><b>篩選＋排程</b><span class="small">刪去不符條件的地點，窮舉組合與順序，找出最佳行程</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="who ai">Gemini</span><b>撰寫說明</b><span class="small">只根據資料庫內容寫推薦原因與小提醒</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="who user">使用者</span><b>回饋</b><span class="small">喜歡／跳過存入 SQLite，影響下一次推薦</span></div>
+  </div>
+
+  <h3>2. 地點資料庫設計</h3>
+  <p>第一版限定台北與新北，共 <b>38</b> 個地點（台北市 20、新北市 18）。每個地點記錄下列欄位，讓程式能依條件比對：</p>
+  <div class="table-wrap"><table><tr><th>ID</th><th>名稱</th><th>區域</th><th>類型</th><th>花費</th><th>建議停留</th><th>人潮</th><th>停車資訊</th></tr><tr><td>P01</td><td>大稻埕碼頭</td><td>大同區</td><td>散步、水岸、夜景、小吃</td><td>NT$200</td><td>60 分</td><td>●●●●○</td><td>河濱停車場（假日傍晚較滿）</td></tr><tr><td>P02</td><td>迪化街老街屋</td><td>大同區</td><td>老街、歷史、甜點、拍照、散步</td><td>NT$250</td><td>75 分</td><td>●●●●○</td><td>周邊收費停車場，巷弄窄建議停遠一點走路</td></tr><tr><td>P03</td><td>寶藏巖國際藝術村</td><td>中正區</td><td>文青、散步、拍照、歷史</td><td>免費</td><td>60 分</td><td>●●○○○</td><td>公館周邊收費停車場</td></tr><tr><td>P04</td><td>華山1914文創園區</td><td>中正區</td><td>文青、室內、下午茶、拍照</td><td>NT$300</td><td>75 分</td><td>●●●●●</td><td>園區及周邊收費停車場</td></tr><tr><td>P05</td><td>松山文創園區</td><td>信義區</td><td>文青、室內、散步、拍照</td><td>NT$150</td><td>60 分</td><td>●●●●○</td><td>園區地下停車場</td></tr><tr><td>P06</td><td>民生社區富錦街</td><td>松山區</td><td>散步、下午茶、甜點、文青</td><td>NT$300</td><td>75 分</td><td>●●○○○</td><td>路邊停車格較多</td></tr><tr><td>P07</td><td>大湖公園</td><td>內湖區</td><td>散步、自然、水岸、拍照</td><td>免費</td><td>45 分</td><td>●●○○○</td><td>公園旁收費停車場</td></tr><tr><td>P08</td><td>碧山巖觀景台</td><td>內湖區</td><td>山景、夜景、拍照</td><td>免費</td><td>40 分</td><td>●●○○○</td><td>廟前停車空間（山路彎道多）</td></tr><tr><td colspan='8' class='muted'>…共 38 筆</td></tr></table></div>
+  <p class="small muted">人潮指數 1～5 由小組依經驗評估；花費、停車費為每人預估值，實際以現場為準。完整資料見 GitHub 的 <code>data/places.csv</code>。</p>
+
+  <h3>3. 引導 AI 的提示詞（Prompt）設計</h3>
+  <p>第一個提示詞負責需求解析。重點是<b>限制只能從固定的類型清單中選擇</b>，並給出對應範例（例如「蛋糕、冰」→ 甜點），再搭配 <code>response_mime_type="application/json"</code> 要求 Gemini 只輸出 JSON：</p>
+  <pre>你是行程規劃系統的「需求解析器」。請把使用者的中文描述整理成 JSON，只輸出 JSON。
+
+可用的活動類型（只能從這些選）：散步、甜點、下午茶、小吃、海邊、水岸、山景、步道、自然、夜景、老街、歷史、文青、拍照、室內、溫泉
+
+輸出格式：
+{
+  &quot;likes&quot;: [想做的活動類型，依重要程度排序],
+  &quot;dislikes&quot;: [不想去或不想做的活動類型],
+  &quot;avoid_crowds&quot;: true 或 false（是否想避開人潮、熱門景點）,
+  &quot;prefer_indoor&quot;: true 或 false（是否偏好室內，例如提到下雨、太熱）,
+  &quot;mood&quot;: &quot;用 10 個字以內描述使用者今天的心情或氛圍&quot;,
+  &quot;notes&quot;: &quot;其他無法對應到類型的需求，沒有就空字串&quot;
+}
+
+對應規則範例：
+- 「走走、逛逛、散心」→ 散步；「蛋糕、冰、甜的」→ 甜點；「咖啡、喝茶」→ 下午茶
+- 「看海、海邊、沙灘」→ 海邊；「河邊、湖邊」→ 水岸；「爬山」→ 步道、山景；「吃東西」→ 小吃
+- 「不要人擠人、避開熱門、人少一點」→ avoid_crowds = true
+
+使用者描述：「（使用者輸入的文字）」</pre>
+  <p>第二個提示詞負責撰寫行程說明。我們把系統選出的地點資料整理後放進提示詞，並明確要求<b>不要編造資料中沒有的店名、價格或營業時間</b>：</p>
+  <pre>你是「週末小逃跑」的行程小編。系統已經從資料庫選好地點和順序，請你只根據下方提供的資料寫說明，
+不要編造資料中沒有的店名、價格或營業時間。語氣親切、精簡，使用繁體中文。
+
+使用者條件：（上一步解析出的 JSON 條件）
+行程（依順序）：
+（系統選出的地點：名稱、類型、人潮指數、花費、特色、停車資訊）
+
+請輸出 JSON：
+{
+  &quot;title&quot;: &quot;這趟行程的標題，12 字以內&quot;,
+  &quot;summary&quot;: &quot;一句話總結這趟行程為什麼適合使用者，40 字以內&quot;,
+  &quot;reasons&quot;: {&quot;地點 id&quot;: &quot;推薦原因，35 字以內，要提到它符合使用者的哪個條件&quot;},
+  &quot;tip&quot;: &quot;一個實用小提醒（例如停車、天氣、時間），30 字以內&quot;
+}</pre>
+
+  <div class="grid g2" style="margin-top:16px">
+    <figure><img src="images/gemini-studio.png" data-todo="在 Google AI Studio 貼上需求解析的提示詞並執行，截下包含輸入與 JSON 輸出的完整畫面" alt="Google AI Studio 測試提示詞">
+    <figcaption>在 Google AI Studio 測試需求解析提示詞（模型操作介面截圖）</figcaption></figure>
+    <figure><img src="images/gemini-app.png" data-todo="設定 GEMINI_API_KEY 後執行 App，截下右上角顯示「Gemini 已連線」以及「AI 解析過程」分頁" alt="App 使用 Gemini 的畫面">
+    <figcaption>App 連上 Gemini 後的解析結果</figcaption></figure>
+  </div>
+
+  <h3>4. 調整與改進的過程</h3>
+  <p>開發時我們用同一組情境反覆測試，發現問題、調整演算法或提示詞，再測一次。以下是主要的幾次調整：</p>
+  <div class="iter">
+    <div class="it"><h4>v1 → v2　行程會「繞路」</h4>
+      <p><span class="tag p">問題</span>第一版用「每次挑下一個最高分地點」的貪婪法，結果從內湖出發卻先開到板橋，再繞回台北市區，車程佔掉大半時間。</p>
+      <p><span class="tag s">解法</span>因為候選地點不多，改成取分數前 14 名，<b>窮舉 1～3 站的所有組合與順序</b>（約 2,000 種），用整趟行程的總分來比較：喜好被滿足的程度、交通時間佔總時間的比例、預算與時間是否超過。每次運算只需約 0.05 秒。</p></div>
+    <div class="it"><h4>v2 → v3　系統「故意晚到」</h4>
+      <p><span class="tag p">問題</span>為了讓夜景景點在傍晚抵達，原本設定「16:00 後抵達就加分」，結果系統學會先開遠路拖時間，剛好 16:05 抵達。</p>
+      <p><span class="tag s">解法</span>改成「停留期間要涵蓋 17:30 以後」才加分，並提高交通時間的扣分，夜景景點自然被排在最後一站。</p></div>
+    <div class="it"><h4>v3 → v4　「想去海邊」卻推薦湖</h4>
+      <p><span class="tag p">問題</span>原本「海、河、湖」都歸類為「水岸」，使用者說想看海，系統卻推薦大湖公園。</p>
+      <p><span class="tag s">解法</span>把「海邊」獨立成新類型，資料庫重新標註，提示詞的對應範例也一起修改。</p></div>
+    <div class="it"><h4>v4 → v5　三站都在做同一件事</h4>
+      <p><span class="tag p">問題</span>使用者想「散步＋甜點」，結果排出三個散步地點，甜點完全沒安排到。</p>
+      <p><span class="tag s">解法</span>加入「遞減加分」：第一次滿足某個喜好 +3 分，重複滿足只 +0.8 分，行程會盡量涵蓋所有想做的事。</p></div>
+    <div class="it"><h4>AI 回應不穩定的處理</h4>
+      <p><span class="tag p">問題</span>模型偶爾會回傳清單以外的類型、漏掉某一站的推薦原因，或因額度、網路問題呼叫失敗。</p>
+      <p><span class="tag s">解法</span>(1) 要求 JSON 格式輸出；(2) 用白名單過濾不合法的類型；(3) 缺少的推薦原因用資料庫內容補上；(4) 呼叫失敗時自動改用規則式備援，並依序嘗試其他模型版本。這些情況都寫成自動化測試（用假的模型回應模擬）。</p></div>
+    <div class="it"><h4>規則式備援的極限 → 證明 AI 的價值</h4>
+      <p><span class="tag p">發現</span>關鍵字規則看得懂「爬山」，但看不懂「爬個小山」；看得懂「吃東西」，卻漏掉「吃點東西」。</p>
+      <p><span class="tag s">結論</span>自然語言的說法太多變，用規則列舉不完，這正是需要大型語言模型理解需求的原因；規則只作為保底機制。</p></div>
+  </div>
+
+  <h3>5. 介面上看得到的 AI 與回饋機制</h3>
+  <div class="grid g2">
+    <figure><img src="images/app-analysis.jpg" alt="AI 解析過程分頁">
+    <figcaption>「AI 解析過程」分頁：表單條件、AI 從文字解析出的條件、各條件刷掉幾個地點、回饋造成的加權，全部公開。</figcaption></figure>
+    <figure><img src="images/app-feedback.jpg" alt="偏好紀錄分頁">
+    <figcaption>「偏好紀錄」分頁：喜歡／跳過存在 SQLite，系統把它換算成各類型的加權。</figcaption></figure>
+  </div>
+</section>
+
+<!-- ================= 四、最終成果 ================= -->
+<section id="result">
+  <h2><span class="num">四</span>專案最終成果</h2>
+  <div class="grid g3" style="margin-bottom:18px">
+    <div class="card stat"><div class="n">38</div><div class="l">台北・新北地點</div></div>
+    <div class="card stat"><div class="n">85</div><div class="l">自動化測試全數通過</div></div>
+    <div class="card stat"><div class="n">8 × 3</div><div class="l">出發區域 × 交通方式皆可規劃</div></div>
+  </div>
+
+  <h3>主畫面與行程結果</h3>
+  <figure><img src="images/app-result.jpg" alt="行程結果">
+  <figcaption>示範情境：台北車站出發、4 小時、預算 800 元、開車、「想散步和吃甜點，避開熱門景點」。每一站顯示抵達時間、停留時間、人潮指數、推薦原因、停車資訊和地圖連結；下方列出預估花費（門票餐飲＋油資＋停車費）。</figcaption></figure>
+
+  <h3>完成的功能</h3>
+  <div class="table-wrap"><table>
+    <tr><th>企劃中的功能</th><th>完成狀況</th></tr>
+    <tr><td>輸入出發區域、可用時間、預算、交通方式、喜好、不想去的類型</td><td>✅ 另外加上出發時間，用來安排適合傍晚的夜景點</td></tr>
+    <tr><td>AI 將文字需求整理成系統條件</td><td>✅ Gemini 輸出 JSON，介面公開解析結果</td></tr>
+    <tr><td>依條件篩選地點資料</td><td>✅ 依不想去的類型、預算、往返時間篩選，並顯示各條件刷掉幾個地點</td></tr>
+    <tr><td>組成行程：推薦原因、停留時間、預估花費、地圖連結</td><td>✅ 另外計算車程、油資、停車費、回到出發地的時間，並提供整趟導航路線</td></tr>
+    <tr><td>喜歡／跳過，調整後續推薦</td><td>✅ 喜歡、換一組、跳過單一地點；紀錄存在 SQLite</td></tr>
+  </table></div>
+
+  <h3>不同輸入，產生不同行程</h3>
+  <p>以下由 <code>scripts/run_scenarios.py</code> 實際執行產生：</p>
+  <div class="table-wrap"><table><tr><th>#</th><th>條件</th><th>AI 解析出的喜好</th><th>行程</th><th>花費 / 預算</th><th>回到出發地</th></tr><tr><td>1</td><td>台北車站／中正 14:00 出發・4 小時・開車・「星期六下午想散步和吃甜點，避開熱門景點。」</td><td>散步、甜點（避開人潮）</td><td>14:10 赤峰街 → 15:35 大湖公園 → 16:45 美堤河濱公園</td><td>NT$477 / NT$800</td><td>17:55</td></tr><tr><td>2</td><td>內湖／松山 15:30 出發・5 小時・開車・「想看夕陽和夜景，順便吃點小吃，不要爬太多樓梯。」</td><td>小吃、夜景</td><td>16:00 永康街 → 17:20 大稻埕碼頭 → 18:50 美堤河濱公園</td><td>NT$674 / NT$1000</td><td>19:55</td></tr><tr><td>3</td><td>板橋／新莊 13:00 出發・3 小時・大眾運輸・「今天下雨，想找室內的地方逛逛，看看展覽。」</td><td>散步、文青、室內</td><td>13:30 剝皮寮歷史街區 → 14:45 板橋林家花園</td><td>NT$156 / NT$500</td><td>16:00</td></tr><tr><td>4</td><td>士林／北投 09:00 出發・6 小時・開車・「想去海邊吹風拍照，再找一間咖啡廳坐坐，人少一點。」</td><td>下午茶、海邊、拍照（避開人潮）</td><td>09:50 三芝淺水灣 → 11:40 碧山巖觀景台 → 12:35 大湖公園</td><td>NT$536 / NT$1500</td><td>13:45</td></tr><tr><td>5</td><td>新店／中永和 14:00 出發・2 小時・機車・「預算不多，只想去河邊走走放空。」</td><td>散步、水岸</td><td>14:10 碧潭風景區</td><td>NT$206 / NT$300</td><td>15:20</td></tr><tr><td>6</td><td>汐止 10:00 出發・5 小時・開車・「想爬個小山、接近大自然，中午吃點東西。」</td><td>山景、自然</td><td>10:35 天母古道 → 12:05 士林官邸公園 → 13:20 大湖公園</td><td>NT$201 / NT$1200</td><td>14:30</td></tr></table></div>
+
+  <div class="grid g3" style="margin-top:18px">
+    <figure><img src="images/case-rainy.jpg" alt="雨天情境"><figcaption>☔ 雨天、搭大眾運輸：優先安排室內地點</figcaption></figure>
+    <figure><img src="images/case-sea.jpg" alt="海邊情境"><figcaption>🌊 6 小時、想看海：安排北海岸並排除老街</figcaption></figure>
+    <figure><img src="images/case-budget.jpg" alt="小預算情境"><figcaption>💸 2 小時、預算 300 元、騎機車</figcaption></figure>
+  </div>
+
+  <h3>回饋功能</h3>
+  <div class="grid g2">
+    <figure><img src="images/app-reroll.jpg" alt="換一組"><figcaption>按「換一組」：剛推薦過的地點會降低分數，產生不同組合</figcaption></figure>
+    <figure><img src="images/app-skip.jpg" alt="跳過地點"><figcaption>跳過其中一站：系統立即重新安排，並記住不喜歡這個地點</figcaption></figure>
+  </div>
+
+  <h3>雲端實作（Colab）</h3>
+  <figure><img src="images/colab-run.png" data-todo="在 Colab 執行全部儲存格，截下「AI 需求解析」和「多種情境測試」的輸出畫面" alt="Colab 執行畫面">
+  <figcaption>Colab 筆記本會從 GitHub 下載最新程式碼並執行，最後一格產生可分享的 Gradio 網址。</figcaption></figure>
+</section>
+
+<!-- ================= 五、反思 ================= -->
+<section id="reflection">
+  <h2><span class="num">五</span>專案反思</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3 style="margin-top:0">💡 設計動機</h3>
+      <p>一般的景點推薦網站只能依「地區」或「類型」搜尋，但週末臨時出門時，真正的限制其實是<b>時間、預算和當下的心情</b>。我們希望使用者只要說一句話，就能拿到一份可以直接出發的行程，而不是一串還要自己整理的景點清單。</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">⚖️ 設計上的取捨</h3>
+      <ul class="clean">
+        <li><b>AI 不選地點：</b>犧牲了一些「驚喜感」，換來不會推薦不存在的地方、結果可測試。</li>
+        <li><b>小型自建資料庫：</b>地點數量有限，但每筆資料都有人潮、停車等其他平台沒有的欄位。</li>
+        <li><b>直線距離估算車程：</b>不需要付費地圖 API，但準確度有限，因此另外附上 Google 地圖路線讓使用者確認。</li>
+        <li><b>規則式備援：</b>多寫一套程式，但能保證展示時不會因為網路而失敗。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">🚧 目前的限制</h3>
+      <ul class="clean">
+        <li>車程是用直線距離 × 1.4 估算，沒有考慮即時路況和假日塞車。</li>
+        <li>沒有營業時間與季節資料（例如寶藏巖週一休館、老梅綠石槽只有春季最美）。</li>
+        <li>回饋紀錄是全部使用者共用的，而且 Hugging Face 免費空間重啟後資料會清空。</li>
+        <li>人潮指數由小組主觀評估，沒有即時人流資料。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">🔭 未來可以怎麼改進</h3>
+      <ul class="clean">
+        <li>串接 Google Maps 路線 API，取得實際車程與即時路況。</li>
+        <li>資料庫加入營業時間、季節、天氣適合度，並擴充到桃園、基隆。</li>
+        <li>加入使用者登入，讓每個人有自己的偏好紀錄。</li>
+        <li>讓 AI 在資料庫外推薦「附近的甜點店」時，以查證過的店家清單為限。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>週末小逃跑 · 期末專題 · 原始碼與資料皆在 <a data-link="github" target="_blank" rel="noopener">GitHub</a></footer>
+
+<div id="lightbox"><img alt=""></div>
+<script src="config.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
