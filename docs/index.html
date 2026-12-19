@@ -189,8 +189,7 @@
       <p><span class="tag p">問題</span>模型偶爾會回傳清單以外的類型、漏掉某一站的推薦原因，或因額度、網路問題呼叫失敗。</p>
       <p><span class="tag s">解法</span>(1) 要求 JSON 格式輸出；(2) 用白名單過濾不合法的類型；(3) 缺少的推薦原因用資料庫內容補上；(4) 呼叫失敗時自動改用規則式備援，並依序嘗試其他模型版本。這些情況都寫成自動化測試（用假的模型回應模擬）。</p></div>
     <div class="it"><h4>讓 App 不用開 Colab 也能用：網頁版</h4>
-      <p><span class="tag p">問題</span>第一版依企劃用 Python + Gradio 製作（下圖），但 Gradio 介面要靠 Colab 或伺服器執行，Colab 關掉後網址就失效，不方便隨時使用，也不適合讓老師或朋友直接打開。</p>
-      <figure style="margin:10px 0"><img src="images/app-result.jpg" alt="第一版 Gradio 介面"><figcaption>第一版：Python + Gradio 介面（程式仍保留在 GitHub 的 <code>app.py</code>）</figcaption></figure>
+      <p><span class="tag p">問題</span>第一版依企劃用 Python + Gradio 製作（見下方「版本演進」），但 Gradio 介面要靠 Colab 或伺服器執行，Colab 關掉後網址就失效，不方便隨時使用，也不適合讓老師或朋友直接打開。</p>
       <p><span class="tag s">解法</span>把行程演算法移植成 JavaScript，做成單一 HTML 檔：地點資料、提示詞都由 Python 版自動產生（<code>scripts/build_web_app.py</code>），兩版共用同一份資料。用 400 組隨機條件比對，399 組的行程與 Python 版完全相同（唯一的差異是兩條路線分數幾乎相同時，小數點最後一位的計算誤差）。喜歡／跳過的紀錄改存在瀏覽器裡，取代 SQLite。</p></div>
     <div class="it"><h4>規則式備援的極限 → 證明 AI 的價值</h4>
       <p><span class="tag p">發現</span>關鍵字規則看得懂「爬山」，但看不懂「爬個小山」；看得懂「吃東西」，卻漏掉「吃點東西」。</p>
@@ -204,7 +203,53 @@
     <figure><img src="images/web-history.jpg" alt="偏好紀錄分頁">
     <figcaption>「偏好紀錄」分頁：喜歡／跳過存在瀏覽器裡，系統把它換算成各類型的加權。</figcaption></figure>
   </div>
+  <h3>6. 版本演進：試過的版本與更新前後的差異</h3>
+  <p>專案前後做了兩個版本：依照企劃先用 Python + Gradio 完成第一版，實際使用後發現限制，再改成單一檔案的網頁版。兩個版本使用同一份地點資料和同一套行程演算法。</p>
+
+  <div class="iter">
+    <div class="it"><h4>v1　Python + Gradio 原型（企劃中的技術）</h4>
+      <p>用 Gradio 製作介面、Pandas 讀取地點資料、SQLite 存喜歡／跳過紀錄，並寫了 86 項自動化測試驗證演算法。大型語言模型原本規劃用 Google Gemini。</p></div>
+    <div class="it"><h4>v1.1　改用 Groq（Llama 3.3 70B）</h4>
+      <p>手邊已有 Groq 的 API 金鑰，因此把程式改成同時支援 Groq 與 Gemini，有 Groq 金鑰時優先使用。Colab 的密鑰名稱和程式預期的不同，也調整成能讀取自訂名稱。</p></div>
+    <div class="it"><h4>v1.2　修正深色模式文字看不清楚</h4>
+      <p><span class="tag p">問題</span>電腦開深色模式時，Gradio 自動切成深色配色，但介面背景是固定的米白色，分頁文字變成白色、幾乎看不見。</p>
+      <p><span class="tag s">解法</span>介面一律使用淺色模式，並把分頁文字顏色固定下來。</p></div>
+    <div class="it"><h4>v1.3　手機版排版</h4>
+      <p><span class="tag p">問題</span>手機上標題被擠成兩行、時間標籤佔掉卡片太多空間，而且按下「生成行程」後要自己往下滑很久才看得到結果。</p>
+      <p><span class="tag s">解法</span>窄螢幕時改為上下排列、時間標籤移到卡片上方，按下按鈕後自動捲到結果。</p></div>
+    <div class="it"><h4>v2　單一 HTML 檔的網頁版（最終版本）</h4>
+      <p><span class="tag p">問題</span>Gradio 版要靠 Colab 執行，Colab 一關掉網址就失效，沒辦法隨時打開使用，也不方便分享給別人。</p>
+      <p><span class="tag s">解法</span>把行程演算法移植成 JavaScript，做成一個 HTML 檔：可以放在桌面雙擊使用，也放在 GitHub Pages 上有固定網址。用 400 組隨機條件比對兩個版本，399 組結果完全相同。</p></div>
+  </div>
+
+  <h3>更新前後比較</h3>
+  <div class="table-wrap"><table>
+    <tr><th>項目</th><th>v1　Python + Gradio</th><th>v2　HTML 網頁版（最終）</th></tr>
+    <tr><td>怎麼打開</td><td>要先在 Colab 執行全部程式碼，再點產生的暫時網址</td><td>雙擊 HTML 檔，或打開固定網址</td></tr>
+    <tr><td>網址是否持久</td><td>❌ Colab 關掉或閒置就失效</td><td>✅ GitHub Pages 網址一直有效</td></tr>
+    <tr><td>需要安裝</td><td>需要 Python 套件（Colab 會自動安裝）</td><td>不用，任何瀏覽器都能開</td></tr>
+    <tr><td>大型語言模型</td><td>Groq／Gemini，金鑰放在 Colab 密鑰</td><td>Groq，使用者在頁面輸入自己的金鑰，只存在自己的瀏覽器</td></tr>
+    <tr><td>喜歡／跳過紀錄</td><td>SQLite 資料庫</td><td>瀏覽器 localStorage</td></tr>
+    <tr><td>行程演算法</td><td>Python（planner.py）</td><td>JavaScript 移植版，400 組隨機條件中 399 組結果相同</td></tr>
+    <tr><td>手機使用</td><td>可以，但 Colab 必須在電腦上保持開著</td><td>✅ 直接用手機開網址</td></tr>
+    <tr><td>自動化測試</td><td>✅ 86 項 pytest 測試</td><td>與 Python 版交叉比對結果</td></tr>
+  </table></div>
+
+  <h3>畫面比較</h3>
+  <div class="grid g2">
+    <figure><img src="images/app-result.jpg" alt="v1 主畫面"><figcaption>v1 Gradio：主畫面與行程結果</figcaption></figure>
+    <figure><img src="images/web-result.jpg" alt="v2 主畫面"><figcaption>v2 網頁版：主畫面與行程結果（版面沿用 v1，AI 設定移到左下角）</figcaption></figure>
+    <figure><img src="images/app-analysis.jpg" alt="v1 AI 解析過程"><figcaption>v1 Gradio：AI 解析過程分頁</figcaption></figure>
+    <figure><img src="images/web-analysis.jpg" alt="v2 AI 解析過程"><figcaption>v2 網頁版：AI 解析過程分頁（內容格式相同）</figcaption></figure>
+    <figure><img src="images/app-feedback.jpg" alt="v1 偏好紀錄"><figcaption>v1 Gradio：偏好紀錄（存在 SQLite）</figcaption></figure>
+    <figure><img src="images/web-history.jpg" alt="v2 偏好紀錄"><figcaption>v2 網頁版：偏好紀錄（存在瀏覽器）</figcaption></figure>
+    <figure><img src="images/case-rainy.jpg" alt="v1 雨天情境"><figcaption>v1 Gradio：雨天、大眾運輸情境</figcaption></figure>
+    <figure><img src="images/web-case-rainy.jpg" alt="v2 雨天情境"><figcaption>v2 網頁版：同一個情境，排出相同的地點</figcaption></figure>
+  </div>
 </section>
+
+
+
 
 <!-- ================= 四、最終成果 ================= -->
 <section id="result">
