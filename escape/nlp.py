@@ -188,7 +188,8 @@ def parse_request(text: str) -> tuple[dict, str]:
 # 2. 推薦原因
 # ---------------------------------------------------------------------------
 NOTES_PROMPT = """你是「週末小逃跑」的行程小編。系統已經從資料庫選好地點和順序，請你只根據下方提供的資料寫說明，
-不要編造資料中沒有的店名、價格或營業時間。語氣親切、精簡，使用繁體中文。
+不要編造資料中沒有的店名、價格或營業時間。
+人潮指數 4 以上的地點，不可以形容為人少、安靜或避開人潮。語氣親切、精簡，使用繁體中文。
 
 使用者條件：{conditions}
 行程（依順序）：
@@ -224,7 +225,8 @@ def write_notes_rules(conditions: dict, stops: list[dict]) -> dict:
     elif any(s["indoor"] for s in stops):
         tip = "行程中有室內地點，天氣不好也能照常出發。"
     return {
-        "title": (conditions.get("mood") or "週末小逃跑")[:12],
+        "title": (("想" + "、".join(conditions["likes"][:2])) if conditions.get("likes")
+                  else (conditions.get("mood") or "週末小逃跑"))[:12],
         "summary": f"第一站從{first}開始，把你想要的活動排成順路、不超預算的半日行程。",
         "reasons": reasons,
         "tip": tip,
