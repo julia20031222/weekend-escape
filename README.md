@@ -1,22 +1,11 @@
----
-title: Weekend Escape
-emoji: 🚗
-colorFrom: green
-colorTo: yellow
-sdk: gradio
-sdk_version: 6.34.0
-app_file: app.py
-pinned: false
-short_description: AI 個人化自駕半日行程規劃器（台北・新北）
----
-
 # 週末小逃跑 - AI 個人化自駕行程規劃器
 
 輸入出發區域、可用時間、預算、交通方式和一句話需求，系統會從台北、新北的地點資料庫挑出符合條件、順路、不超預算的半日行程，並由 AI 說明推薦原因。
 
-- 📄 專題介紹網站：`https://<你的帳號>.github.io/weekend-escape/`
-- 🚀 網頁版 App：`https://<你的帳號>.github.io/weekend-escape/app.html`（也可以下載 `docs/app.html` 雙擊使用）
-- 📓 Colab：`https://colab.research.google.com/github/<你的帳號>/weekend-escape/blob/main/notebooks/weekend_escape_colab.ipynb`
+- 📄 專題介紹網站：[https://julia20031222.github.io/weekend-escape/](https://julia20031222.github.io/weekend-escape/)
+- 🚀 網頁版 App（最終成果）：[https://julia20031222.github.io/weekend-escape/app.html](https://julia20031222.github.io/weekend-escape/app.html)
+  （也可以下載 `docs/app.html` 放在桌面，雙擊用瀏覽器開啟）
+- 📓 第一版原型（Python + Gradio，Colab）：[開啟 Colab 筆記本](https://colab.research.google.com/github/julia20031222/weekend-escape/blob/main/notebooks/weekend_escape_colab.ipynb)
 
 ## 專案結構
 

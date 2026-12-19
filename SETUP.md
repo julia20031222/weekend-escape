@@ -8,10 +8,10 @@
 
 ## 2. 開啟專題網站
 Settings → Pages → Source：**Deploy from a branch** → Branch：`main`、資料夾：`/docs` → Save。
-約 1～2 分鐘後網址是 `https://<帳號>.github.io/weekend-escape/`。
+約 1～2 分鐘後網址是 `https://julia20031222.github.io/weekend-escape/`。
 
 ## 網頁版 App
-- 線上：`https://<帳號>.github.io/weekend-escape/app.html`
+- 線上：`https://julia20031222.github.io/weekend-escape/app.html`
 - 本機：把 `docs/app.html` 複製到桌面，雙擊用瀏覽器打開即可
 - AI：在頁面左下「🤖 AI 設定」貼上 Groq 金鑰（只存在你自己的瀏覽器，不要把金鑰寫進任何檔案）
 - 修改 `data/places.csv` 或提示詞後，執行 `python scripts/build_web_app.py` 重新產生 `docs/app.html` 再上傳
