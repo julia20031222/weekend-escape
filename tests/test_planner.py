@@ -93,21 +93,21 @@ from escape import nlp  # noqa: E402
 
 
 def test_llm_output_is_cleaned(monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "fake")
-    monkeypatch.setattr(nlp, "_call_gemini_json", lambda prompt: {
+    monkeypatch.setenv("GROQ_API_KEY", "fake")
+    monkeypatch.setattr(nlp, "_call_llm_json", lambda prompt: {
         "likes": ["散步", "不存在的類型", "甜點"], "dislikes": ["老街"], "avoid_crowds": "yes", "mood": "放鬆"})
     cond, source = nlp.parse_request("想散步吃甜點")
     assert cond["likes"] == ["散步", "甜點"]  # 不合法的類型會被濾掉
-    assert cond["avoid_crowds"] is True and "Gemini" in source
+    assert cond["avoid_crowds"] is True and "Groq" in source
 
 
 def test_llm_failure_falls_back_to_rules(monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "fake")
+    monkeypatch.setenv("GROQ_API_KEY", "fake")
 
     def boom(prompt):
         raise RuntimeError("quota exceeded")
 
-    monkeypatch.setattr(nlp, "_call_gemini_json", boom)
+    monkeypatch.setattr(nlp, "_call_llm_json", boom)
     cond, source = nlp.parse_request("想去海邊")
     assert "海邊" in cond["likes"] and "備援" in source
     plan = build_itinerary(Request(likes=cond["likes"], hours=6, budget=1500), PLACES)
@@ -116,9 +116,20 @@ def test_llm_failure_falls_back_to_rules(monkeypatch):
 
 
 def test_llm_missing_reason_is_filled(monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "fake")
-    monkeypatch.setattr(nlp, "_call_gemini_json", lambda prompt: {"title": "河岸散步", "reasons": {}})
+    monkeypatch.setenv("GROQ_API_KEY", "fake")
+    monkeypatch.setattr(nlp, "_call_llm_json", lambda prompt: {"title": "河岸散步", "reasons": {}})
     plan = build_itinerary(Request(likes=["散步"]), PLACES)
     notes, _ = nlp.write_itinerary_notes({"likes": ["散步"]}, plan.stops)
     assert notes["title"] == "河岸散步"
     assert all(notes["reasons"][s["id"]] for s in plan.stops)
+
+
+def test_provider_selection(monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    assert nlp.provider() is None
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    assert nlp.provider() == "Gemini"
+    monkeypatch.setenv("GROQ_API_KEY", "y")
+    assert nlp.provider() == "Groq"  # 兩個都有時優先用 Groq

@@ -1,9 +1,11 @@
-"""大型語言模型（Gemini）相關功能：
+"""大型語言模型相關功能（支援 Groq 與 Gemini）：
 1. parse_request：把自然語言需求整理成結構化條件（JSON）
 2. write_itinerary_notes：依「資料庫中真的有的資訊」寫推薦原因
 
-沒有設定 GEMINI_API_KEY、或 API 呼叫失敗時，自動改用規則式備援，
-確保 Demo 不會因為網路或額度問題中斷。
+使用哪個模型：
+- 有設定 GROQ_API_KEY → 使用 Groq（預設 llama-3.3-70b-versatile）
+- 否則有 GEMINI_API_KEY → 使用 Gemini
+- 都沒有、或 API 呼叫失敗 → 自動改用規則式備援，確保 Demo 不會中斷
 """
 from __future__ import annotations
 
@@ -13,55 +15,81 @@ import re
 
 from .data import ALL_CATEGORIES
 
-DEFAULT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
-FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-2.5-flash"]
+GROQ_MODELS = [os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile"), "openai/gpt-oss-120b"]
+GEMINI_MODELS = [os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"), "gemini-3.5-flash", "gemini-2.5-flash"]
 
-_client = None
+_clients: dict = {}
 last_model_used = "規則式備援（未使用 LLM）"
 
 
+def provider() -> str | None:
+    if os.environ.get("GROQ_API_KEY"):
+        return "Groq"
+    if os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"):
+        return "Gemini"
+    return None
+
+
 def llm_available() -> bool:
-    return bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
+    return provider() is not None
 
 
-def _get_client():
-    global _client
-    if _client is None:
-        from google import genai
-        from google.genai import types
+def _groq_json(prompt: str, model: str) -> dict:
+    if "groq" not in _clients:
+        from groq import Groq
 
-        _client = genai.Client(http_options=types.HttpOptions(timeout=25_000))
-    return _client
+        _clients["groq"] = Groq(timeout=25, max_retries=1)
+    resp = _clients["groq"].chat.completions.create(
+        model=model,
+        messages=[
+            {"role": "system", "content": "你只輸出合法的 JSON，不要加任何說明文字或 Markdown。"},
+            {"role": "user", "content": prompt},
+        ],
+        response_format={"type": "json_object"},
+        temperature=0.4,
+    )
+    return json.loads(resp.choices[0].message.content)
 
 
-def _call_gemini_json(prompt: str) -> dict:
-    """呼叫 Gemini 並要求回傳 JSON。依序嘗試可用的模型。"""
-    global last_model_used
+def _gemini_json(prompt: str, model: str) -> dict:
     from google.genai import types
 
-    client = _get_client()
+    if "gemini" not in _clients:
+        from google import genai
+
+        _clients["gemini"] = genai.Client(http_options=types.HttpOptions(timeout=25_000))
+    resp = _clients["gemini"].models.generate_content(
+        model=model,
+        contents=prompt,
+        config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.4),
+    )
+    return json.loads(resp.text)
+
+
+def _call_llm_json(prompt: str) -> dict:
+    """呼叫 LLM 並要求回傳 JSON。依序嘗試可用的模型。"""
+    global last_model_used
+    name = provider()
+    call, models = (_groq_json, GROQ_MODELS) if name == "Groq" else (_gemini_json, GEMINI_MODELS)
     errors = []
-    for model in [DEFAULT_MODEL, *[m for m in FALLBACK_MODELS if m != DEFAULT_MODEL]]:
+    for model in dict.fromkeys(models):
         try:
-            resp = client.models.generate_content(
-                model=model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=0.4,
-                ),
-            )
+            result = call(prompt, model)
             last_model_used = model
-            return json.loads(resp.text)
+            return result
         except Exception as e:  # noqa: BLE001
             errors.append(f"{model}: {e}")
     raise RuntimeError("; ".join(errors))
 
 
+def _label() -> str:
+    return f"{provider()}（{last_model_used}）"
+
+
 # ---------------------------------------------------------------------------
 # 1. 需求解析
 # ---------------------------------------------------------------------------
-PARSE_PROMPT = """你是行程規劃系統的「需求解析器」。請把使用者的中文描述整理成 JSON，只輸出 JSON。
+PARSE_PROMPT = """你是行程規劃系統的「需求解析器」。請把使用者的中文描述整理成 JSON，只輸出 JSON。「活動類型」必須完全使用清單中的繁體中文字詞。
 
 可用的活動類型（只能從這些選）：{categories}
 
@@ -149,11 +177,11 @@ def parse_request(text: str) -> tuple[dict, str]:
     """回傳 (條件, 來源說明)。"""
     if llm_available() and text.strip():
         try:
-            raw = _call_gemini_json(PARSE_PROMPT.format(categories="、".join(ALL_CATEGORIES), text=text))
-            return _clean(raw), f"Gemini（{last_model_used}）"
+            raw = _call_llm_json(PARSE_PROMPT.format(categories="、".join(ALL_CATEGORIES), text=text))
+            return _clean(raw), _label()
         except Exception as e:  # noqa: BLE001
             return _clean(parse_request_rules(text)), f"規則式備援（LLM 呼叫失敗：{str(e)[:60]}）"
-    return _clean(parse_request_rules(text)), "規則式備援（未設定 GEMINI_API_KEY）"
+    return _clean(parse_request_rules(text)), "規則式備援（未設定 GROQ_API_KEY 或 GEMINI_API_KEY）"
 
 
 # ---------------------------------------------------------------------------
@@ -211,7 +239,7 @@ def write_itinerary_notes(conditions: dict, stops: list[dict]) -> tuple[dict, st
             for s in stops
         )
         try:
-            raw = _call_gemini_json(
+            raw = _call_llm_json(
                 NOTES_PROMPT.format(conditions=json.dumps(conditions, ensure_ascii=False), stops=stop_lines)
             )
             fallback = write_notes_rules(conditions, stops)
@@ -222,7 +250,7 @@ def write_itinerary_notes(conditions: dict, stops: list[dict]) -> tuple[dict, st
                 "summary": str(raw.get("summary") or fallback["summary"]),
                 "reasons": merged,
                 "tip": str(raw.get("tip") or fallback["tip"]),
-            }, f"Gemini（{last_model_used}）"
+            }, _label()
         except Exception as e:  # noqa: BLE001
             return write_notes_rules(conditions, stops), f"規則式備援（LLM 呼叫失敗：{str(e)[:60]}）"
     return write_notes_rules(conditions, stops), "規則式備援"

@@ -140,7 +140,7 @@ def clear_history():
     return history_df(), weights_md()
 
 
-mode = "Gemini 已連線" if nlp.llm_available() else "示範模式（規則式備援）"
+mode = f"{nlp.provider()} 已連線" if nlp.llm_available() else "示範模式（規則式備援）"
 
 with gr.Blocks(title="週末小逃跑 - AI 自駕行程規劃器") as demo:
     st = gr.State({})

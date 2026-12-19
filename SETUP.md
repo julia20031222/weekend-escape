@@ -19,6 +19,6 @@ Settings → Pages → Source：**Deploy from a branch** → Branch：`main`、�
 ## 4. 待補截圖
 | 檔名 | 內容 |
 |---|---|
-| `gemini-studio.png` | Google AI Studio 測試需求解析提示詞的畫面 |
-| `gemini-app.png` | App 顯示「Gemini 已連線」與「AI 解析過程」分頁 |
+| `groq-playground.png` | Groq Console Playground 測試需求解析提示詞的畫面 |
+| `llm-app.png` | App 顯示「Groq 已連線」與「AI 解析過程」分頁 |
 | `colab-run.png` | Colab 執行結果畫面 |

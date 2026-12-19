@@ -24,7 +24,7 @@ short_description: AI 個人化自駕半日行程規劃器（台北・新北）
 app.py                     Gradio 介面
 escape/
   data.py                  地點資料讀取、距離與交通時間估算、地圖連結
-  nlp.py                   Gemini：需求解析＋推薦原因（失敗時自動改用規則式備援）
+  nlp.py                   LLM（Groq／Gemini）：需求解析＋推薦原因（失敗時自動改用規則式備援）
   planner.py               條件篩選、評分、窮舉組合排出最佳順序
   feedback.py              SQLite 記錄「喜歡／跳過」，換算成推薦加權
   render.py                行程卡片 HTML 與介面樣式
@@ -39,7 +39,7 @@ docs/                      專題介紹網站（GitHub Pages）
 
 ```bash
 pip install -r requirements.txt
-export GEMINI_API_KEY="你的金鑰"   # 選用，不設定會使用規則式備援
+export GROQ_API_KEY="你的金鑰"     # 選用（也支援 GEMINI_API_KEY），不設定會使用規則式備援
 python app.py
 ```
 
